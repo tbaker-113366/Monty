@@ -22,6 +22,7 @@ export const LINES = {
   similar: ["Now let's try one just like it."],
   sessionEnd: ['You earned {stars} stars today! Amazing work, {name}.'],
   sticker: ['You got a new sticker!'],
+  outfit: ['And look, a new outfit for me!'],
   breakTime: ["My brain's full of numbers! Let's stop for today."],
 } as const;
 

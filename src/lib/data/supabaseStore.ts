@@ -1,8 +1,9 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Mastery } from '../engine';
+import type { OutfitId, Reward } from '../rewards';
 import type { Year } from '../content/types';
-import type { AttemptRecord, AttemptRow, Avatar, Child, DataStore, NewChild, Parent, Plan, Progress, SessionRecord } from './types';
-import { localDate } from './util';
+import type { AttemptRecord, AttemptRow, Avatar, Child, DataStore, NewChild, Parent, Plan, Progress, SavedReport, SessionRecord, WeekActivity } from './types';
+import { localDate, minutesByDay } from './util';
 
 /** Online back end. Tables and row-level security live in supabase/migrations. */
 export class SupabaseStore implements DataStore {
@@ -28,7 +29,7 @@ export class SupabaseStore implements DataStore {
       const row = { id: auth.user.id, email: auth.user.email ?? '' };
       const { error: insertError } = await this.db.from('parents').insert(row);
       if (insertError) throw insertError;
-      return { ...row, consentGivenAt: null, pinHash: null, plan: null, trialStartedAt: null, subscriptionStatus: 'none' };
+      return { ...row, consentGivenAt: null, pinHash: null, plan: null, trialStartedAt: null, subscriptionStatus: 'none', reportEmails: true };
     }
     return {
       id: data.id,
@@ -38,6 +39,7 @@ export class SupabaseStore implements DataStore {
       plan: data.plan as Plan | null,
       trialStartedAt: data.trial_started_at,
       subscriptionStatus: data.subscription_status,
+      reportEmails: data.report_emails ?? true,
     };
   }
 
@@ -76,7 +78,8 @@ export class SupabaseStore implements DataStore {
     if ('pinHash' in patch) row.pin_hash = patch.pinHash;
     if ('plan' in patch) row.plan = patch.plan;
     if ('trialStartedAt' in patch) row.trial_started_at = patch.trialStartedAt;
-    if ('subscriptionStatus' in patch) row.subscription_status = patch.subscriptionStatus;
+    // Plan, trial and subscription status are written by the Stripe webhook, not the browser.
+    if ('reportEmails' in patch) row.report_emails = patch.reportEmails;
     const { error } = await this.db.from('parents').update(row).eq('id', id);
     if (error) throw error;
   }
@@ -99,12 +102,14 @@ export class SupabaseStore implements DataStore {
   }
 
   async getProgress(childId: string): Promise<Progress> {
-    const [m, s] = await Promise.all([
+    const [m, s, r] = await Promise.all([
       this.db.from('skill_mastery').select('skill_id, mastery_pct').eq('child_id', childId),
-      this.db.from('sessions').select('ended_at, stars_earned').eq('child_id', childId).not('ended_at', 'is', null),
+      this.db.from('sessions').select('started_at, ended_at, stars_earned').eq('child_id', childId).not('ended_at', 'is', null),
+      this.db.from('rewards').select('reward_type, reward_id').eq('child_id', childId).order('unlocked_at'),
     ]);
     if (m.error) throw m.error;
     if (s.error) throw s.error;
+    if (r.error) throw r.error;
     const mastery: Mastery = {};
     for (const row of m.data ?? []) mastery[row.skill_id] = row.mastery_pct;
     const sessions = s.data ?? [];
@@ -113,6 +118,8 @@ export class SupabaseStore implements DataStore {
       totalStars: sessions.reduce((n, x) => n + x.stars_earned, 0),
       daysPlayed: [...new Set(sessions.map((x) => localDate(new Date(x.ended_at))))],
       sessionsFinished: sessions.length,
+      rewards: (r.data ?? []).map((x) => ({ type: x.reward_type, id: x.reward_id })),
+      minutesByDay: minutesByDay(sessions.map((x) => ({ startedAt: x.started_at, endedAt: x.ended_at }))),
     };
   }
 
@@ -167,17 +174,60 @@ export class SupabaseStore implements DataStore {
       .order('created_at', { ascending: false })
       .limit(limit);
     if (error) throw error;
-    return (data ?? []).map((r) => ({
-      childId: r.child_id,
-      sessionId: r.session_id,
-      templateId: r.template_id,
-      numbersUsed: r.numbers_used,
-      answerGiven: r.answer_given,
-      isCorrect: r.is_correct,
-      hintsUsed: r.hints_used,
-      mistakeTag: r.mistake_tag,
-      createdAt: r.created_at,
-    }));
+    return (data ?? []).map(toAttempt);
+  }
+
+  async weekActivity(childId: string, sinceIso: string): Promise<WeekActivity> {
+    const [s, a] = await Promise.all([
+      this.db.from('sessions').select('started_at, ended_at').eq('child_id', childId).gte('started_at', sinceIso),
+      this.db.from('attempts').select('*').eq('child_id', childId).gte('created_at', sinceIso).limit(2000),
+    ]);
+    if (s.error) throw s.error;
+    if (a.error) throw a.error;
+    return {
+      sessions: (s.data ?? []).map((x) => ({ startedAt: x.started_at, endedAt: x.ended_at })),
+      attempts: (a.data ?? []).map(toAttempt),
+    };
+  }
+
+  async latestReport(childId: string): Promise<SavedReport | null> {
+    const { data, error } = await this.db
+      .from('reports')
+      .select('week_start, summary, facts, created_at')
+      .eq('child_id', childId)
+      .order('week_start', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? { weekStart: data.week_start, summary: data.summary, facts: data.facts, createdAt: data.created_at } : null;
+  }
+
+  async startCheckout(plan: Plan) {
+    const { data, error } = await this.db.functions.invoke('create-checkout', {
+      body: { plan, origin: window.location.origin },
+    });
+    if (error) throw error;
+    window.location.assign(data.url);
+    return 'redirected' as const;
+  }
+
+  async billingPortalUrl() {
+    const { data, error } = await this.db.functions.invoke('billing-portal', { body: { origin: window.location.origin } });
+    if (error) throw error;
+    return data.url as string;
+  }
+
+  async grantRewards(childId: string, rewards: Reward[]) {
+    if (!rewards.length) return;
+    const { error } = await this.db
+      .from('rewards')
+      .upsert(rewards.map((x) => ({ child_id: childId, reward_type: x.type, reward_id: x.id })), { ignoreDuplicates: true });
+    if (error) throw error;
+  }
+
+  async setOutfit(childId: string, outfit: OutfitId) {
+    const { error } = await this.db.from('children').update({ outfit }).eq('id', childId);
+    if (error) throw error;
   }
 
   async deleteAllData() {
@@ -195,7 +245,23 @@ function toChild(row: Record<string, unknown>): Child {
     nickname: row.nickname as string,
     schoolYear: row.school_year as Year,
     avatar: row.avatar as Avatar,
+    outfit: ((row.outfit as string) ?? 'none') as OutfitId,
     placedAt: (row.placed_at as string) ?? null,
     createdAt: row.created_at as string,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toAttempt(r: any): AttemptRow {
+  return {
+    childId: r.child_id,
+    sessionId: r.session_id,
+    templateId: r.template_id,
+    numbersUsed: r.numbers_used,
+    answerGiven: r.answer_given,
+    isCorrect: r.is_correct,
+    hintsUsed: r.hints_used,
+    mistakeTag: r.mistake_tag,
+    createdAt: r.created_at,
   };
 }

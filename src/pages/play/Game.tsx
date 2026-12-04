@@ -16,6 +16,8 @@ import {
   type Mastery,
 } from '../../lib/engine';
 import { useFamily } from '../../lib/family';
+import { OUTFITS, STICKERS, newRewards, type OutfitId, type Reward, type StickerId } from '../../lib/rewards';
+import { Sticker } from '../../components/Sticker';
 import { useChild } from '../../lib/useChild';
 import { line } from '../../lib/voice/lines';
 import { chime } from '../../lib/voice/sounds';
@@ -70,6 +72,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
   const [finish, setFinish] = useState<Finish>(null);
   const [pos, setPos] = useState({ index: 0, total: 0 });
   const [isFollowUp, setIsFollowUp] = useState(false);
+  const [won, setWon] = useState<Reward[]>([]);
 
   const speak = useCallback((t: string) => {
     setText(t);
@@ -100,19 +103,27 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
       stop();
       setFinish(kind);
       setFace(kind === 'done' ? 'cheering' : 'happy');
+      let rewards: Reward[] = [];
       try {
-        if (s.warm) {
-          await store.savePlacement(childId!, s.warm.result());
-          await refresh();
-        }
+        if (s.warm) await store.savePlacement(childId!, s.warm.result());
         await store.endSession(s.sessionId, childId!, s.stars, s.answered);
+        const p = await store.getProgress(childId!);
+        // Outfits are for worlds finished by playing, so the warm-up's placement doesn't count.
+        rewards = newRewards({ sessionsFinished: p.sessionsFinished, mastery: s.warm ? {} : p.mastery, year: child!.schoolYear, owned: p.rewards });
+        await store.grantRewards(childId!, rewards);
+        if (s.warm) await refresh();
       } catch (e) {
         console.error(e);
       }
       if (!s.alive) return;
-      if (kind === 'break') speak(line('breakTime'));
-      else if (s.warm) speak(`${line('warmupDone')} ${line('sessionEnd', { stars: s.stars, name: child?.nickname ?? '' })}`);
-      else speak(line('sessionEnd', { stars: s.stars, name: child?.nickname ?? '' }));
+      setWon(rewards);
+      const extra = [
+        rewards.some((r) => r.type === 'sticker') ? line('sticker') : '',
+        rewards.some((r) => r.type === 'outfit') ? line('outfit') : '',
+      ].join(' ');
+      if (kind === 'break') speak(`${line('breakTime')} ${extra}`.trim());
+      else if (s.warm) speak(`${line('warmupDone')} ${line('sessionEnd', { stars: s.stars, name: child?.nickname ?? '' })} ${extra}`.trim());
+      else speak(`${line('sessionEnd', { stars: s.stars, name: child?.nickname ?? '' })} ${extra}`.trim());
     },
     [childId, child, speak, refresh],
   );
@@ -252,12 +263,24 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
     return (
       <main className="play">
         <div className="finish">
-          <Monty className="monty" colour={child.avatar} expression={face} title="" />
+          <Monty className="monty" colour={child.avatar} outfit={child.outfit} expression={face} title="" />
           <h1>{finish === 'break' ? 'Time for a break!' : warmup ? 'You did it!' : 'Brilliant playing!'}</h1>
           <div className="big-stars">
             <StarIcon size={52} /> {stars}
           </div>
           <p className="lead">{text}</p>
+          {won.map((r) =>
+            r.type === 'sticker' ? (
+              <div key={r.id} className="reveal">
+                <Sticker id={r.id as StickerId} size={84} /> New sticker: {STICKERS.find((x) => x.id === r.id)?.name}
+              </div>
+            ) : (
+              <div key={r.id} className="reveal">
+                <Monty colour={child.avatar} outfit={r.id as OutfitId} size={84} title="" /> New outfit for Monty:{' '}
+                {OUTFITS.find((x) => x.id === r.id)?.name}
+              </div>
+            ),
+          )}
           <button className="btn btn-primary" style={{ minWidth: 260 }} onClick={() => navigate(`/app/play/${child.id}`)}>
             Back to the map
           </button>
@@ -308,7 +331,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
                 <SpeakerIcon size={22} /> Hear Monty again
               </button>
             </div>
-            <Monty className="monty" colour={child.avatar} expression={face} title="" />
+            <Monty className="monty" colour={child.avatar} outfit={child.outfit} expression={face} title="" />
           </div>
 
           <section className="q-card">

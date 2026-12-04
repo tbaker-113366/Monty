@@ -399,3 +399,91 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Sticker book */
+.book-title {
+  font-size: clamp(1.6rem, 4vw, 2.3rem);
+}
+.book-page {
+  margin-top: 24px;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  padding: clamp(16px, 3vw, 32px);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 18px;
+}
+.book-slot {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.book-slot svg {
+  width: 100%;
+  height: auto;
+}
+.book-slot.empty {
+  border: 4px dashed var(--sand);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: var(--sand);
+}
+.book-sub {
+  font-size: 1.8rem;
+  margin: 32px 0 16px;
+}
+.wardrobe {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 220px));
+  gap: 18px;
+}
+.outfit {
+  position: relative;
+  border: 3px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  padding: 16px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.outfit span {
+  color: var(--ink-quiet);
+  font-size: 0.95rem;
+}
+.outfit.wearing {
+  border-color: var(--monty-blue);
+  background: var(--monty-blue-soft);
+}
+.outfit.locked svg {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+.outfit-lock {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+/* Reward reveal on the finish screen */
+.reveal {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  padding: 14px 24px;
+  animation: pop-in 0.4s 0.3s backwards;
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+@media (max-width: 600px) {
+  .wardrobe {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

@@ -9,6 +9,7 @@ import { Welcome } from './pages/onboarding/Welcome';
 import { ParentArea } from './pages/parent/ParentArea';
 import { Game } from './pages/play/Game';
 import { WhoIsPlaying } from './pages/play/WhoIsPlaying';
+import { StickerBook } from './pages/play/StickerBook';
 import { WorldMap } from './pages/play/WorldMap';
 
 const ContentReview = lazy(() => import('./pages/ContentReview').then((m) => ({ default: m.ContentReview })));
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="/app/play/:childId" element={<Ready><WorldMap /></Ready>} />
           <Route path="/app/play/:childId/warm-up" element={<Ready><Game warmup /></Ready>} />
           <Route path="/app/play/:childId/world/:worldId" element={<Ready><Game key="session" /></Ready>} />
+          <Route path="/app/play/:childId/stickers" element={<Ready><StickerBook /></Ready>} />
           <Route path="/app/parent" element={<Ready><ParentArea /></Ready>} />
           <Route path="/app/content-review" element={<Suspense fallback={null}><ContentReview /></Suspense>} />
           <Route path="*" element={<Navigate to="/" replace />} />

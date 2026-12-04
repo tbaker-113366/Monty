@@ -36,7 +36,7 @@ export function WhoIsPlaying() {
                 navigate(`/app/play/${c.id}`);
               }}
             >
-              <Monty colour={c.avatar} title="" />
+              <Monty colour={c.avatar} outfit={c.outfit} title="" />
               {c.nickname}
             </button>
           ))}

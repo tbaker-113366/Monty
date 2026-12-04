@@ -1,5 +1,7 @@
 import type { Mastery } from '../engine';
 import type { MistakeTag, Year } from '../content/types';
+import type { OutfitId, Reward } from '../rewards';
+import type { ReportFacts } from '../../../supabase/functions/_shared/report.ts';
 
 export type Avatar = 'blue' | 'green' | 'pink' | 'purple';
 export type Plan = 'yearly' | 'monthly';
@@ -12,6 +14,8 @@ export interface Parent {
   plan: Plan | null;
   trialStartedAt: string | null;
   subscriptionStatus: 'none' | 'trialing' | 'active' | 'cancelled';
+  /** Send the Sunday report by email as well as showing it here. */
+  reportEmails: boolean;
 }
 
 export interface Child {
@@ -20,6 +24,7 @@ export interface Child {
   nickname: string;
   schoolYear: Year;
   avatar: Avatar;
+  outfit: OutfitId;
   placedAt: string | null;
   createdAt: string;
 }
@@ -30,6 +35,9 @@ export interface Progress {
   /** Local dates (YYYY-MM-DD) with a finished session: today's lamp. */
   daysPlayed: string[];
   sessionsFinished: number;
+  rewards: Reward[];
+  /** Total minutes in finished games, by local date. */
+  minutesByDay: Record<string, number>;
 }
 
 export interface AttemptRecord {
@@ -56,6 +64,19 @@ export interface SessionRecord {
   questionsAnswered: number;
 }
 
+/** A Sunday report as saved by the weekly-report function. */
+export interface SavedReport {
+  weekStart: string;
+  summary: string;
+  facts: ReportFacts;
+  createdAt: string;
+}
+
+export interface WeekActivity {
+  sessions: { startedAt: string; endedAt: string | null }[];
+  attempts: AttemptRow[];
+}
+
 export interface NewChild {
   nickname: string;
   schoolYear: Year;
@@ -71,7 +92,7 @@ export interface DataStore {
   signIn(email: string, password: string): Promise<void>;
   signInWithProvider(provider: 'google' | 'apple'): Promise<void>;
   signOut(): Promise<void>;
-  updateParent(patch: Partial<Pick<Parent, 'consentGivenAt' | 'pinHash' | 'plan' | 'trialStartedAt' | 'subscriptionStatus'>>): Promise<void>;
+  updateParent(patch: Partial<Pick<Parent, 'consentGivenAt' | 'pinHash' | 'plan' | 'trialStartedAt' | 'subscriptionStatus' | 'reportEmails'>>): Promise<void>;
 
   listChildren(): Promise<Child[]>;
   addChild(child: NewChild): Promise<Child>;
@@ -85,6 +106,17 @@ export interface DataStore {
   endSession(sessionId: string, childId: string, stars: number, answered: number): Promise<void>;
   /** Newest first. */
   recentAttempts(childId: string, limit: number): Promise<AttemptRow[]>;
+  grantRewards(childId: string, rewards: Reward[]): Promise<void>;
+  setOutfit(childId: string, outfit: OutfitId): Promise<void>;
+  /** Finished games and answers since a time, for the weekly report. */
+  weekActivity(childId: string, sinceIso: string): Promise<WeekActivity>;
+  /** The last Sunday report, if one has been made (online only). */
+  latestReport(childId: string): Promise<SavedReport | null>;
+
+  /** Start the free trial through Stripe Checkout. 'demo' means there is no payment step. */
+  startCheckout(plan: Plan): Promise<'redirected' | 'demo'>;
+  /** Stripe's billing page, to change card or cancel. Null in demo mode. */
+  billingPortalUrl(): Promise<string | null>;
 
   deleteAllData(): Promise<void>;
 }

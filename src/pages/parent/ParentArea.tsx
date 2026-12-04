@@ -4,15 +4,16 @@ import { Monty } from '../../components/Monty';
 import { PinPad } from '../../components/ui';
 import { MISTAKE_TEXT } from '../../lib/content/mistakes';
 import { SKILLS, WORLDS, skillById } from '../../lib/content/worlds';
-import { store, type AttemptRow, type Child, type Progress } from '../../lib/data';
-import { hashPin, localDate } from '../../lib/data/util';
+import { store, type AttemptRow, type Child, type Progress, type SavedReport } from '../../lib/data';
+import { hashPin } from '../../lib/data/util';
+import { buildReport, templateSummary, type ReportFacts } from '../../../supabase/functions/_shared/report.ts';
 import { MASTERED, templateById } from '../../lib/engine';
 import { useFamily } from '../../lib/family';
 import { isMuted, setMuted } from '../../lib/voice/voice';
 import '../../components/ui.css';
 import './parent.css';
 
-/** Behind the parent PIN: progress so far and settings. The weekly report arrives in Phase 3. */
+/** Behind the parent PIN: this week's report, progress so far and settings. */
 export function ParentArea() {
   const { parent } = useFamily();
   const [unlocked, setUnlocked] = useState(false);
@@ -73,8 +74,8 @@ function Dashboard() {
       <section>
         <h2>This week</h2>
         <p className="muted">
-          Monty's full weekly report, with the mistake pattern he spotted and a 2-minute home activity, arrives every
-          Sunday once reports are switched on.
+          The last 7 days, worked out from how each game went.
+          {store.mode === 'supabase' && parent?.reportEmails ? ' A copy comes by email every Sunday morning.' : ''}
         </p>
         <div className="kids">
           {children.map((c) => (
@@ -99,10 +100,37 @@ function Dashboard() {
           </Row>
           <Row label="Plan">
             <span>
-              {parent?.plan === 'yearly' ? 'Yearly, £59' : 'Monthly, £7.99'} · free trial
-              {trialEnds ? ` until ${trialEnds.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : ''}
+              {parent?.plan === 'yearly' ? 'Yearly, £59' : 'Monthly, £7.99'} · {STATUS[parent?.subscriptionStatus ?? 'none']}
+              {parent?.subscriptionStatus === 'trialing' && trialEnds
+                ? ` until ${trialEnds.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`
+                : ''}
             </span>
+            {store.mode === 'supabase' && (
+              <button
+                className="btn btn-outline"
+                onClick={async () => {
+                  const url = await store.billingPortalUrl().catch(() => null);
+                  if (url) window.location.assign(url);
+                  else window.alert("Couldn't open billing just now. Please try again.");
+                }}
+              >
+                Manage or cancel
+              </button>
+            )}
           </Row>
+          {store.mode === 'supabase' && (
+            <Row label="Sunday email">
+              <button
+                className="btn btn-outline"
+                onClick={async () => {
+                  await store.updateParent({ reportEmails: !parent?.reportEmails });
+                  await refresh();
+                }}
+              >
+                {parent?.reportEmails ? 'Turn off' : 'Turn on'}
+              </button>
+            </Row>
+          )}
           <Row label="Account">
             <span>{parent?.email}</span>
           </Row>
@@ -134,6 +162,8 @@ function Dashboard() {
   );
 }
 
+const STATUS = { none: 'not started', trialing: 'free trial', active: 'active', cancelled: 'cancelled' } as const;
+
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="row">
@@ -144,8 +174,6 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 function ChildSummary({ child, progress }: { child: Child; progress?: Progress }) {
-  const [weekStart] = useState(() => localDate(new Date(Date.now() - 6 * 86400000)));
-  const daysThisWeek = progress?.daysPlayed.filter((d) => d >= weekStart).length ?? 0;
   const worlds = WORLDS.filter((w) => w.available);
   return (
     <article className="card kid">
@@ -160,11 +188,8 @@ function ChildSummary({ child, progress }: { child: Child; progress?: Progress }
         <p className="muted">Hasn't played the warm-up game yet.</p>
       ) : (
         <>
+          {progress && <WeekReport child={child} progress={progress} />}
           <div className="stats">
-            <div>
-              <b>{daysThisWeek}</b>
-              <span>days played this week</span>
-            </div>
             <div>
               <b>{progress?.totalStars ?? 0}</b>
               <span>stars</span>
@@ -196,6 +221,98 @@ function ChildSummary({ child, progress }: { child: Child; progress?: Progress }
         </>
       )}
     </article>
+  );
+}
+
+/** The weekly report: live from this week's play, with Sunday's AI-written summary when there is one. */
+function WeekReport({ child, progress }: { child: Child; progress: Progress }) {
+  const [state, setState] = useState<{ facts: ReportFacts; saved: SavedReport | null } | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    const now = new Date();
+    const since = new Date(now.getTime() - 8 * 86400000).toISOString();
+    Promise.all([store.weekActivity(child.id, since), store.latestReport(child.id).catch(() => null)]).then(([week, saved]) => {
+      if (!live) return;
+      const facts = buildReport({
+        now,
+        schoolYear: child.schoolYear,
+        skills: SKILLS.filter((s) => WORLDS.find((w) => w.id === s.world)?.available).map((s) => ({ id: s.id, name: s.name, year: s.year })),
+        mastery: progress.mastery,
+        previouslyMastered: saved?.facts.masteredNow ?? null,
+        sessions: week.sessions,
+        attempts: week.attempts,
+      });
+      setState({ facts, saved });
+    });
+    return () => {
+      live = false;
+    };
+  }, [child, progress]);
+
+  if (!state) return null;
+  const { facts: f, saved } = state;
+  const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+
+  return (
+    <div className="report">
+      <div className="stats">
+        <div>
+          <b>{f.daysPlayed}</b>
+          <span>{f.daysPlayed === 1 ? 'day played' : 'days played'}</span>
+        </div>
+        <div>
+          <b>{f.minutes}</b>
+          <span>minutes</span>
+        </div>
+        <div>
+          <b>{f.questions}</b>
+          <span>questions</span>
+        </div>
+      </div>
+      <p className="report-summary">{templateSummary(f, child.nickname)}</p>
+      <dl className="report-facts">
+        {f.skillsMastered.length > 0 && (
+          <>
+            <dt>{f.firstReport ? 'Secure so far' : 'Mastered this week'}</dt>
+            <dd>{f.skillsMastered.join(', ')}</dd>
+          </>
+        )}
+        <dt>Skill to watch</dt>
+        <dd>{f.skillToWatch ?? 'Nothing tricky this week'}</dd>
+        {f.mistakePattern && (
+          <>
+            <dt>Mistake pattern</dt>
+            <dd>
+              {f.mistakePattern.text} <span className="muted">· {f.mistakePattern.count}×</span>
+            </dd>
+          </>
+        )}
+        {f.homeActivity && (
+          <>
+            <dt>2-minute home activity</dt>
+            <dd>
+              {f.homeActivity.text} <span className="muted">({f.homeActivity.skill})</span>
+            </dd>
+          </>
+        )}
+      </dl>
+      {f.readyForNextYear && (
+        <p className="report-ready">
+          {child.nickname} has mastered every Year {child.schoolYear} skill so far: a sign they're ready for Year{' '}
+          {child.schoolYear + 1} maths.
+        </p>
+      )}
+      {saved && (
+        <div className="report-saved">
+          <h4>Sunday's report, week from {fmt(saved.weekStart)}</h4>
+          <p>{saved.summary}</p>
+        </div>
+      )}
+      <p className="muted small">
+        {fmt(f.from)} to {fmt(f.to)}
+      </p>
+    </div>
   );
 }
 

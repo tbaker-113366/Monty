@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Monty } from '../../components/Monty';
 import { BinIcon, ChatCheckIcon, LockIcon, PersonIcon, PlayIcon, ShieldIcon, SpeakerIcon, TimerIcon } from '../../components/icons';
@@ -265,16 +265,56 @@ function ChildStep({ onBack, onDone }: StepProps) {
 function TrialStep({ onBack, onDone }: StepProps) {
   const { parent, refresh } = useFamily();
   const [plan, setPlan] = useState<Plan>(parent?.plan ?? 'yearly');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const returned = new URLSearchParams(window.location.search).get('checkout');
+
+  // Back from Stripe Checkout: the webhook records the trial a moment later, so wait for it.
+  useEffect(() => {
+    if (returned !== 'done') return;
+    let tries = 0;
+    const timer = window.setInterval(async () => {
+      tries += 1;
+      const p = await store.currentParent();
+      if (p?.plan) {
+        window.clearInterval(timer);
+        window.history.replaceState(null, '', '/app/setup');
+        await refresh();
+        onDone();
+      } else if (tries > 20) {
+        window.clearInterval(timer);
+        setError("We're still waiting to hear from Stripe. Refresh this page in a minute.");
+      }
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [returned, refresh, onDone]);
+
   const go = async () => {
-    // Phase 1 records the choice and starts the trial clock. Payment is added in Phase 3.
-    await store.updateParent({
-      plan,
-      trialStartedAt: parent?.trialStartedAt ?? new Date().toISOString(),
-      subscriptionStatus: 'trialing',
-    });
-    await refresh();
-    onDone();
+    setBusy(true);
+    setError(null);
+    try {
+      // Online: Stripe Checkout takes card details for the 14-day trial and sends us back here.
+      // Demo mode: the trial is simply recorded on this device.
+      if ((await store.startCheckout(plan)) === 'demo') {
+        await refresh();
+        onDone();
+      }
+    } catch (e) {
+      console.error(e);
+      setError("Couldn't open the payment page. Please try again.");
+      setBusy(false);
+    }
   };
+
+  if (returned === 'done') {
+    return (
+      <main className="setup">
+        <SetupHeader step={4} onBack={onBack} />
+        <h1>Starting your trial…</h1>
+        <p className="lead">{error ?? 'Just checking with Stripe. This takes a few seconds.'}</p>
+      </main>
+    );
+  }
   return (
     <main className="setup">
       <SetupHeader step={4} onBack={onBack} />
@@ -310,7 +350,7 @@ function TrialStep({ onBack, onDone }: StepProps) {
           <li>
             <span className="dot" style={{ background: 'var(--horn-orange)' }} />
             <span>
-              <strong>Day 12</strong> · we remind you the trial is ending
+              <strong>Day 11</strong> · we email to remind you the trial is ending
             </span>
           </li>
           <li>
@@ -322,8 +362,9 @@ function TrialStep({ onBack, onDone }: StepProps) {
         </ul>
       </div>
       <div className="setup-foot">
-        <button className="btn btn-primary btn-block" onClick={go}>
-          Start free trial
+        {error && <p className="error">{error}</p>}
+        <button className="btn btn-primary btn-block" onClick={go} disabled={busy}>
+          {busy ? 'Opening…' : 'Start free trial'}
         </button>
         <p className="fineprint">Cancel any time before day 14 and you won't be charged.</p>
       </div>

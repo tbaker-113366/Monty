@@ -1,6 +1,7 @@
 import type { Mastery } from '../engine';
-import type { AttemptRecord, AttemptRow, Child, DataStore, NewChild, Parent, Progress, SessionRecord } from './types';
-import { localDate, sha256, uid } from './util';
+import type { OutfitId, Reward } from '../rewards';
+import type { AttemptRecord, AttemptRow, Child, DataStore, NewChild, Parent, Plan, Progress, SessionRecord, WeekActivity } from './types';
+import { localDate, minutesByDay, sha256, uid } from './util';
 
 /**
  * Demo back end: everything stays in this browser's storage. Good for trying
@@ -13,10 +14,11 @@ interface DeviceDb {
   mastery: Record<string, Mastery>;
   sessions: SessionRecord[];
   attempts: (AttemptRecord & { createdAt: string })[];
+  rewards: Record<string, Reward[]>;
 }
 
 const KEY = 'monty.device-db.v1';
-const empty = (): DeviceDb => ({ account: null, signedIn: false, children: [], mastery: {}, sessions: [], attempts: [] });
+const empty = (): DeviceDb => ({ account: null, signedIn: false, children: [], mastery: {}, sessions: [], attempts: [], rewards: {} });
 
 function load(): DeviceDb {
   try {
@@ -46,7 +48,7 @@ export class DeviceStore implements DataStore {
 
   async currentParent() {
     const db = this.read();
-    return db.signedIn && db.account ? db.account.parent : null;
+    return db.signedIn && db.account ? { ...db.account.parent, reportEmails: db.account.parent.reportEmails ?? true } : null;
   }
 
   onAuthChange(cb: () => void) {
@@ -67,6 +69,7 @@ export class DeviceStore implements DataStore {
       plan: null,
       trialStartedAt: null,
       subscriptionStatus: 'none',
+      reportEmails: true,
     };
     const passwordHash = await sha256(`${parent.email}:${password}`);
     this.write((d) => {
@@ -108,7 +111,7 @@ export class DeviceStore implements DataStore {
 
   async listChildren() {
     const db = this.read();
-    return db.account ? db.children.filter((c) => c.parentId === db.account!.parent.id) : [];
+    return db.account ? db.children.filter((c) => c.parentId === db.account!.parent.id).map((c) => ({ ...c, outfit: c.outfit ?? 'none' })) : [];
   }
 
   async addChild(input: NewChild) {
@@ -120,6 +123,7 @@ export class DeviceStore implements DataStore {
       nickname: input.nickname,
       schoolYear: input.schoolYear,
       avatar: input.avatar,
+      outfit: 'none',
       placedAt: null,
       createdAt: new Date().toISOString(),
     };
@@ -137,6 +141,8 @@ export class DeviceStore implements DataStore {
       totalStars: sessions.reduce((n, s) => n + s.starsEarned, 0),
       daysPlayed: [...new Set(sessions.map((s) => localDate(new Date(s.endedAt!))))],
       sessionsFinished: sessions.length,
+      rewards: db.rewards[childId] ?? [],
+      minutesByDay: minutesByDay(sessions),
     };
   }
 
@@ -180,6 +186,41 @@ export class DeviceStore implements DataStore {
       .attempts.filter((a) => a.childId === childId)
       .slice(-limit)
       .reverse();
+  }
+
+  async grantRewards(childId: string, rewards: Reward[]) {
+    this.write((d) => {
+      d.rewards[childId] = [...(d.rewards[childId] ?? []), ...rewards];
+    });
+  }
+
+  async setOutfit(childId: string, outfit: OutfitId) {
+    this.write((d) => {
+      const c = d.children.find((x) => x.id === childId);
+      if (c) c.outfit = outfit;
+    });
+    this.emit();
+  }
+
+  async weekActivity(childId: string, sinceIso: string): Promise<WeekActivity> {
+    const db = this.read();
+    return {
+      sessions: db.sessions.filter((s) => s.childId === childId && s.startedAt >= sinceIso),
+      attempts: db.attempts.filter((a) => a.childId === childId && a.createdAt >= sinceIso),
+    };
+  }
+
+  async latestReport() {
+    return null;
+  }
+
+  async startCheckout(plan: Plan) {
+    await this.updateParent({ plan, trialStartedAt: new Date().toISOString(), subscriptionStatus: 'trialing' });
+    return 'demo' as const;
+  }
+
+  async billingPortalUrl() {
+    return null;
   }
 
   async deleteAllData() {

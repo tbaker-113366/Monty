@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Monty } from '../../components/Monty';
-import { LampIcon, LockIcon, PlayIcon, StarIcon } from '../../components/icons';
+import { BookIcon, LampIcon, LockIcon, PlayIcon, StarIcon } from '../../components/icons';
 import type { WorldId } from '../../lib/content/types';
 import { WORLDS, worldById } from '../../lib/content/worlds';
 import { localDate } from '../../lib/data/util';
@@ -80,6 +80,9 @@ export function WorldMap() {
         <span className="pill" aria-label={`${progress?.totalStars ?? 0} stars`}>
           <StarIcon /> {progress?.totalStars ?? 0}
         </span>
+        <Link to={`/app/play/${child.id}/stickers`} className="icon-btn" aria-label="My sticker book">
+          <BookIcon />
+        </Link>
         <Link to="/app/parent" className="icon-btn" aria-label="Grown-ups: enter your PIN">
           <LockIcon />
         </Link>
@@ -154,7 +157,7 @@ export function WorldMap() {
           })}
 
           <div className="map-monty" style={{ left: `${mx > 20 ? mx - 12 : mx + 12}%`, top: `${my - 2}%` }}>
-            <Monty colour={child.avatar} expression="happy" size={130} title="" />
+            <Monty colour={child.avatar} outfit={child.outfit} expression="happy" size={130} title="" />
           </div>
 
           <div className="bubble" style={{ left: '33%', top: '2%' }}>
