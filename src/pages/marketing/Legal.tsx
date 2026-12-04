@@ -17,11 +17,21 @@ export function Privacy() {
         <h2>Consent</h2>
         <p>Children under 13 can't consent to online services in the UK, so you give consent for your child when you set up the account. We follow the ICO Children's Code: high privacy by default, minimal data, and no nudges.</p>
         <h2>How Monty talks</h2>
-        <p>Children never chat with an AI. Every line Monty says is written and checked by a person in advance. Behind the scenes, an AI model may review anonymised answers (numbers only, no names) to spot mistake patterns and write your weekly report, under a data processing agreement and a no-training setting.</p>
+        <p>Children never chat with an AI. Every line Monty says is written and checked by a person in advance. Behind the scenes, an AI model (Claude, by Anthropic) writes the two or three sentences at the top of your weekly report. It only sees numbers and skill names, never names, emails or answers, and the data isn't used to train it. The mistake patterns and home activities come from our own fixed lists, not from the AI.</p>
         <h2>No ads, no tracking for marketing</h2>
         <p>There are no ads, in-app purchases or social features for children. We don't profile children for marketing, and we don't use third-party ad trackers.</p>
+        <h2>Analytics</h2>
+        <p>
+          If we turn analytics on, we count visits to the website and the steps of parent sign-up (for example "added a child" or "started a trial") with PostHog, hosted in the EU. It
+          uses no cookies, records the page but not what you type, and sends nothing at all from your child's screens. It never receives names or email addresses.
+        </p>
+        <h2>Who helps us run Monty</h2>
+        <p>
+          Supabase (accounts and data), Stripe (payments; we never see your card), Resend (emails), Anthropic (the weekly summary, as above), PostHog (analytics, as above) and
+          Vercel (hosting). Each only gets what it needs for its job.
+        </p>
         <h2>Your rights</h2>
-        <p>You can download or delete all of your child's data at any time from the parent settings, behind your PIN.</p>
+        <p>You can download or delete all of your child's data at any time from the parent settings, behind your PIN. Deleting removes your children's profiles and everything linked to them.</p>
       </article>
     </MarketingLayout>
   );
@@ -33,7 +43,7 @@ export function Terms() {
       <article className="mk-legal">
         <h1>Terms</h1>
         <p className="mk-draft">Draft placeholder. Full terms to be written before launch.</p>
-        <p>Monty is for parents and carers aged 18 or over to use with their children in Years 1–3. A free trial lasts 14 days; we remind you on day 12, and you won't be charged if you cancel before day 14.</p>
+        <p>Monty is for parents and carers aged 18 or over to use with their children in Years 1–3. A free trial lasts 14 days; we email you a reminder on day 11, and you won't be charged if you cancel before day 14. Pilot families with a pilot code play free for the pilot and aren't asked for a card.</p>
       </article>
     </MarketingLayout>
   );

@@ -1,19 +1,34 @@
-import { lazy, Suspense, type ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { pageview } from './lib/analytics';
 import { FamilyProvider, useFamily } from './lib/family';
 import { Home } from './pages/marketing/Home';
 import { Privacy, Terms } from './pages/marketing/Legal';
-import { Setup } from './pages/onboarding/Setup';
-import { SignIn } from './pages/onboarding/SignIn';
-import { Welcome } from './pages/onboarding/Welcome';
-import { ParentArea } from './pages/parent/ParentArea';
-import { Game } from './pages/play/Game';
-import { WhoIsPlaying } from './pages/play/WhoIsPlaying';
-import { StickerBook } from './pages/play/StickerBook';
-import { WorldMap } from './pages/play/WorldMap';
-import { Resting } from './pages/play/Resting';
 
-const ContentReview = lazy(() => import('./pages/ContentReview').then((m) => ({ default: m.ContentReview })));
+// The marketing site loads on its own; the app's screens load when first opened.
+const page = <K extends string>(load: () => Promise<Record<K, React.ComponentType<any>>>, name: K) =>
+  lazy(() => load().then((m) => ({ default: m[name] })));
+const Setup = page(() => import('./pages/onboarding/Setup'), 'Setup');
+const SignIn = page(() => import('./pages/onboarding/SignIn'), 'SignIn');
+const Welcome = page(() => import('./pages/onboarding/Welcome'), 'Welcome');
+const ParentArea = page(() => import('./pages/parent/ParentArea'), 'ParentArea');
+const Game = page(() => import('./pages/play/Game'), 'Game');
+const WhoIsPlaying = page(() => import('./pages/play/WhoIsPlaying'), 'WhoIsPlaying');
+const StickerBook = page(() => import('./pages/play/StickerBook'), 'StickerBook');
+const WorldMap = page(() => import('./pages/play/WorldMap'), 'WorldMap');
+const Resting = page(() => import('./pages/play/Resting'), 'Resting');
+
+/** One pageview per route change, once we know who is signed in (analytics skips the child's screens itself). */
+function PageViews() {
+  const { pathname } = useLocation();
+  const { loading } = useFamily();
+  useEffect(() => {
+    if (!loading) pageview();
+  }, [pathname, loading]);
+  return null;
+}
+
+const ContentReview = page(() => import('./pages/ContentReview'), 'ContentReview');
 
 /** /app: welcome if signed out, setup if unfinished, otherwise straight to play. */
 function AppEntry() {
@@ -38,6 +53,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <FamilyProvider>
+        <PageViews />
+        <Suspense fallback={null}>
         <Routes>
           {/* Marketing website */}
           <Route path="/" element={<Home />} />
@@ -54,9 +71,10 @@ export default function App() {
           <Route path="/app/play/:childId/world/:worldId" element={<Ready><Game key="session" /></Ready>} />
           <Route path="/app/play/:childId/stickers" element={<Ready><StickerBook /></Ready>} />
           <Route path="/app/parent" element={<Ready play={false}><ParentArea /></Ready>} />
-          <Route path="/app/content-review" element={<Suspense fallback={null}><ContentReview /></Suspense>} />
+          <Route path="/app/content-review" element={<ContentReview />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </FamilyProvider>
     </BrowserRouter>
   );

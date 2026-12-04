@@ -6,6 +6,7 @@ import { InfoItem, PinPad, SetupHeader } from '../../components/ui';
 import type { Year } from '../../lib/content/types';
 import { store, type Avatar, type Plan } from '../../lib/data';
 import { hashPin } from '../../lib/data/util';
+import { track, trackOnce } from '../../lib/analytics';
 import { useFamily } from '../../lib/family';
 import { ProviderButtons } from './SignIn';
 
@@ -62,6 +63,7 @@ function AccountStep({ onBack, onDone }: StepProps) {
     setError(null);
     try {
       await store.signUp(email.trim(), password);
+      track('signup_completed'); // still the anonymous visit id, so it joins up with the website pageviews
       await refresh();
       onDone();
     } catch (err) {
@@ -129,7 +131,10 @@ function ConsentStep({ onBack, onDone }: StepProps) {
   const { parent, refresh } = useFamily();
   const [agreed, setAgreed] = useState(Boolean(parent?.consentGivenAt));
   const go = async () => {
-    if (!parent?.consentGivenAt) await store.updateParent({ consentGivenAt: new Date().toISOString() });
+    if (!parent?.consentGivenAt) {
+      await store.updateParent({ consentGivenAt: new Date().toISOString() });
+      track('consent_given');
+    }
     await refresh();
     onDone();
   };
@@ -189,6 +194,7 @@ function ChildStep({ onBack, onDone }: StepProps) {
     }
     if (full) return true;
     await store.addChild({ nickname: name.slice(0, 20), schoolYear: year, avatar });
+    track('child_added', { school_year: year, children: children.length + 1 });
     await refresh();
     setNickname('');
     setError(null);
@@ -278,6 +284,7 @@ function TrialStep({ onBack, onDone }: StepProps) {
       const p = await store.currentParent();
       if (p?.plan) {
         window.clearInterval(timer);
+        trackOnce('trial_started', { plan: p.plan });
         window.history.replaceState(null, '', '/app/setup');
         await refresh();
         onDone();
@@ -295,6 +302,7 @@ function TrialStep({ onBack, onDone }: StepProps) {
     try {
       // Online: Stripe Checkout takes card details for the 14-day trial and sends us back here.
       // Demo mode: the trial is simply recorded on this device.
+      track('checkout_started', { plan });
       if ((await store.startCheckout(plan)) === 'demo') {
         await refresh();
         onDone();
@@ -393,9 +401,13 @@ function PilotCode({ onJoined }: { onJoined: () => void }) {
         e.preventDefault();
         setState('checking');
         if (await store.joinPilot(code)) {
+          track('pilot_joined');
           await refresh();
           onJoined();
-        } else setState('wrong');
+        } else {
+          track('pilot_code_rejected');
+          setState('wrong');
+        }
       }}
     >
       <div className="field">
@@ -427,6 +439,7 @@ function PinStep({ onBack, onDone }: StepProps) {
       return;
     }
     await store.updateParent({ pinHash: await hashPin(parent!.id, pin) });
+    track('setup_completed', { pilot: Boolean(parent?.pilot), plan: parent?.plan ?? null });
     await refresh();
     onDone();
   };

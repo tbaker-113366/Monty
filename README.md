@@ -14,6 +14,9 @@ Phase 4 added:
 - **Weekly check-in** for pilot families in the parent area: how the week went (1–5), "Would you pay £7.99 a month?" and a comment. The Sunday email links to it.
 - **Go/no-go numbers** as database views (see below): GO when at least 50% of families play 4+ days a week and at least 20% say they'd pay.
 - **Cancelled plans.** When a subscription is cancelled, Monty has a rest: the child sees a friendly screen and the parent can restart the plan (no second free trial).
+- **PostHog analytics, parent journey only** (off until you add a key; see below). No cookies, no SDK, nothing from the child's screens.
+- **Download all data** in the parent settings: everything we hold for the family as a JSON file.
+- The app's screens now load on demand, so the marketing site loads faster.
 
 ### Phase 3 (Parent side)
 
@@ -45,7 +48,7 @@ Phase 4 added:
 | Parent area behind the PIN: progress per skill, sound, sign out, delete all data | `src/pages/parent` |
 | Supabase schema with row-level security | `supabase/migrations/0001_init.sql` |
 
-**Not yet:** PostHog (the pilot gate uses database views instead). All question templates, 31 in total, are drafts (`approvedBy: null`) until a primary teacher signs them off at `/app/content-review`.
+**Not yet:** All question templates, 31 in total, are drafts (`approvedBy: null`) until a primary teacher signs them off at `/app/content-review`.
 
 ## Run it
 
@@ -133,6 +136,14 @@ These run as Supabase Edge Functions in `supabase/functions`. You need the [Supa
    A family's "days a week" is averaged over every week since they joined, counting weeks they didn't play as 0. "Would pay" uses each family's latest answer; Maybe doesn't count as yes.
 
 To change a pilot code, set `PILOT_CODE` again. Families who already joined stay in the pilot.
+
+### Analytics (optional)
+
+Create a PostHog project in the **EU** region, then add `VITE_POSTHOG_KEY` (the project API key, `phc_...`) to Vercel's environment variables and redeploy. Leave it empty to keep analytics off.
+
+What's sent (`src/lib/analytics.ts`): page views of the website, sign-up and parent area (path only, no query string), and these events: `signup_completed`, `consent_given`, `child_added` (school year), `checkout_started` and `trial_started` (plan), `pilot_joined`, `pilot_code_rejected`, `setup_completed`, `report_viewed`, `check_in_sent` (rating, would pay), `plan_restart_started`. Nothing is sent from `/app/play/...`, no names or emails, no cookies, and person profiles are off.
+
+Useful funnels in PostHog: `$pageview` on `/` → `signup_completed` (the website), and `consent_given` → `child_added` → `checkout_started` → `trial_started` → `setup_completed` (setup). Before sign-up a visit has a random id held in memory only; after it, the parent's account id. The go/no-go numbers still come from `pilot.gate`, which counts play from the database.
 
 The AI summary uses Claude Opus 5.5 at low effort, once per child per week, on a few hundred tokens each way: about 1p per report, or roughly 5p per child a month. If Claude declines a request, the API retries on a fallback model; if that fails too, the template summary is used.
 

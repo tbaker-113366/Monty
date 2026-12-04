@@ -252,6 +252,29 @@ export class SupabaseStore implements DataStore {
     if (error) throw error;
   }
 
+  async exportAllData() {
+    const id = await this.userId();
+    if (!id) throw new Error('Not signed in');
+    const all = async (table: string, column: string, value: string | string[]) => {
+      const q = this.db.from(table).select('*');
+      const { data, error } = await (Array.isArray(value) ? q.in(column, value) : q.eq(column, value));
+      if (error) throw error;
+      return data ?? [];
+    };
+    const children = await all('children', 'parent_id', id);
+    const ids = children.map((c) => c.id as string);
+    const [parent, mastery, sessions, answers, rewards, reports, checkIns] = await Promise.all([
+      all('parents', 'id', id),
+      all('skill_mastery', 'child_id', ids),
+      all('sessions', 'child_id', ids),
+      all('attempts', 'child_id', ids),
+      all('rewards', 'child_id', ids),
+      all('reports', 'child_id', ids),
+      all('feedback', 'parent_id', id),
+    ]);
+    return { parent: parent[0] ?? null, children, mastery, sessions, answers, rewards, reports, checkIns };
+  }
+
   async deleteAllData() {
     // Children cascade to mastery, sessions, attempts and rewards.
     const id = await this.userId();

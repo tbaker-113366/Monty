@@ -133,5 +133,7 @@ export interface DataStore {
   feedbackFor(weekStart: string): Promise<Feedback | null>;
   saveFeedback(f: Feedback): Promise<void>;
 
+  /** Everything we hold about this family, for the parent to download (UK GDPR access and portability). */
+  exportAllData(): Promise<Record<string, unknown>>;
   deleteAllData(): Promise<void>;
 }

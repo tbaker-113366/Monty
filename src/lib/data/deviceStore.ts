@@ -242,6 +242,20 @@ export class DeviceStore implements DataStore {
     });
   }
 
+  async exportAllData() {
+    const { account, children, mastery, sessions, attempts, rewards, feedback } = this.read();
+    const ids = new Set(children.map((c) => c.id));
+    return {
+      parent: account?.parent ?? null,
+      children,
+      mastery: Object.fromEntries(Object.entries(mastery).filter(([id]) => ids.has(id))),
+      sessions: sessions.filter((s) => ids.has(s.childId)),
+      answers: attempts.filter((a) => ids.has(a.childId)),
+      rewards: Object.fromEntries(Object.entries(rewards).filter(([id]) => ids.has(id))),
+      checkIns: feedback ?? [],
+    };
+  }
+
   async deleteAllData() {
     localStorage.removeItem(KEY);
     this.emit();

@@ -9,6 +9,7 @@ import { store, type AttemptRow, type Child, type Feedback, type Progress, type 
 import { hashPin, mondayOf } from '../../lib/data/util';
 import { buildReport, templateSummary, type ReportFacts } from '../../../supabase/functions/_shared/report.ts';
 import { MASTERED, templateById } from '../../lib/engine';
+import { track, trackOnce } from '../../lib/analytics';
 import { useFamily } from '../../lib/family';
 import { isMuted, setMuted } from '../../lib/voice/voice';
 import '../../components/ui.css';
@@ -125,7 +126,7 @@ function Dashboard() {
             {store.mode === 'supabase' && !parent?.pilot && parent?.subscriptionStatus === 'cancelled' && (
               <button
                 className="btn btn-primary"
-                onClick={() => store.startCheckout(parent.plan ?? 'monthly', true).catch(() => window.alert("Couldn't open the payment page. Please try again."))}
+                onClick={() => (track('plan_restart_started'), store.startCheckout(parent.plan ?? 'monthly', true).catch(() => window.alert("Couldn't open the payment page. Please try again.")))}
               >
                 Restart plan
               </button>
@@ -165,6 +166,20 @@ function Dashboard() {
           <div className="settings-actions">
             <button className="btn btn-outline" onClick={() => store.signOut().then(() => navigate('/app'))}>
               Sign out
+            </button>
+            <button
+              className="btn btn-outline"
+              onClick={async () => {
+                const data = await store.exportAllData();
+                const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), ...data }, null, 2)], { type: 'application/json' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `monty-data-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(a.href);
+              }}
+            >
+              Download all data
             </button>
             <button
               className="btn btn-outline danger"
@@ -223,6 +238,7 @@ function CheckIn() {
         onSubmit={async (e) => {
           e.preventDefault();
           await store.saveFeedback(f);
+          track('check_in_sent', { rating: f.rating, would_pay: f.wouldPay });
           setSaved(true);
         }}
       >
@@ -341,6 +357,7 @@ function WeekReport({ child, progress }: { child: Child; progress: Progress }) {
     const since = new Date(now.getTime() - 8 * 86400000).toISOString();
     Promise.all([store.weekActivity(child.id, since), store.latestReport(child.id).catch(() => null)]).then(([week, saved]) => {
       if (!live) return;
+      trackOnce('report_viewed', { has_saved_report: Boolean(saved) });
       const facts = buildReport({
         now,
         schoolYear: child.schoolYear,
