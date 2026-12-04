@@ -50,7 +50,7 @@ With no `.env`, the app runs in **demo mode**: the parent account and all progre
 
 ## Deploying
 
-`dist/` is a static single-page app. On Vercel or Netlify, rewrite all paths to `/index.html` so `/app/...` routes load.
+`dist/` is a static single-page app. `vercel.json` (Vercel) and `public/_redirects` (Netlify) send every app route to `index.html`, so `/app/...` pages load on refresh. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the host's environment variables.
 
 ## How the pieces fit
 
