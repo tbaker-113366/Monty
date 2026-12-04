@@ -18,6 +18,7 @@ import {
 import { useFamily } from '../../lib/family';
 import { OUTFITS, STICKERS, newRewards, type OutfitId, type Reward, type StickerId } from '../../lib/rewards';
 import { Sticker } from '../../components/Sticker';
+import { formatAnswer } from '../../lib/content/format';
 import { useChild } from '../../lib/useChild';
 import { line } from '../../lib/voice/lines';
 import { chime } from '../../lib/voice/sounds';
@@ -355,8 +356,14 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
                         ? 'tried'
                         : '';
                 return (
-                  <button key={c} className={`answer ${cls}`} disabled={phase !== 'ask' || tried.includes(c)} onClick={() => answer(c)}>
-                    {c}
+                  <button
+                    key={c}
+                    className={`answer ${cls}${q.answerFormat === 'time' ? ' wordy' : ''}`}
+                    data-value={c}
+                    disabled={phase !== 'ask' || tried.includes(c)}
+                    onClick={() => answer(c)}
+                  >
+                    {formatAnswer(c, q.answerFormat)}
                   </button>
                 );
               })}

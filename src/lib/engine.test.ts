@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TEMPLATES } from './content/templates';
 import { SKILLS } from './content/worlds';
+import { formatAnswer, fractionCode, fractionWords, timeCode, timeWords } from './content/format';
 import {
   MASTERED,
   Warmup,
@@ -34,13 +35,52 @@ describe('question templates', () => {
           if (c !== q.answer) expect(q.mistakeFor[c], `${where} choice ${c}`).toBeDefined();
         }
         expect(q.hints.length, where).toBeGreaterThanOrEqual(2);
-        expect(q.walkthrough, where).toContain(String(q.answer));
+        const spoken = q.answerFormat === 'time' ? timeWords(q.answer) : q.answerFormat === 'fraction' ? fractionWords(q.answer) : String(q.answer);
+        expect(q.walkthrough, where).toContain(spoken);
         expect(q.hintVisuals, where).toHaveLength(3);
         for (const v of [q.visual, ...q.hintVisuals]) {
           if (v.kind === 'tenFrames') for (const f of v.frames) expect(f.cells, where).toHaveLength(10);
-          if (v.kind === 'numberLine') for (const j of v.jumps ?? []) expect(j.to >= v.from && j.to <= v.to, where).toBe(true);
+          if (v.kind === 'numberLine') {
+            for (const j of v.jumps ?? []) expect(j.to >= v.from && j.to <= v.to && j.from >= v.from && j.from <= v.to, where).toBe(true);
+            if (v.marked !== undefined) expect(v.marked >= v.from && v.marked <= v.to, where).toBe(true);
+            if (v.landing !== undefined) expect(v.landing >= v.from && v.landing <= v.to, where).toBe(true);
+          }
+          if (v.kind === 'groups') expect(v.groups * v.size, where).toBeLessThanOrEqual(60);
+          if (v.kind === 'fractionShape') expect(v.shaded < v.parts, where).toBe(true);
+          if (v.kind === 'clock') expect(v.minute % 5 === 0 && v.hour >= 1 && v.hour <= 12, where).toBe(true);
         }
       }
+    }
+  });
+
+  it('times and fractions read the way teachers say them', () => {
+    expect(timeWords(timeCode(3, 0))).toBe("3 o'clock");
+    expect(timeWords(timeCode(3, 30))).toBe('half past 3');
+    expect(timeWords(timeCode(3, 45))).toBe('quarter to 4');
+    expect(timeWords(timeCode(12, 45))).toBe('quarter to 1');
+    expect(timeWords(timeCode(7, 40))).toBe('20 to 8');
+    expect(formatAnswer(fractionCode(3, 4), 'fraction')).toBe('¾');
+    expect(fractionWords(fractionCode(1, 3))).toBe('one third');
+    expect(formatAnswer(45, 'pence')).toBe('45p');
+  });
+
+  it('time questions have the right answer for the clock', () => {
+    for (const id of ['ci-oclock-half.clock', 'ci-quarter.clock', 'ci-five-minutes.clock']) {
+      const t = TEMPLATES.find((x) => x.id === id)!;
+      for (let seed = 1; seed <= 200; seed++) {
+        const q = makeQuestion(t, mulberry32(seed));
+        if (q.visual.kind !== 'clock') throw new Error('expected a clock');
+        expect(q.answer).toBe(timeCode(q.visual.hour, q.visual.minute));
+      }
+    }
+  });
+
+  it('fraction tiles never offer an equal fraction as a wrong answer', () => {
+    const t = TEMPLATES.find((x) => x.id === 'ff-name.shape')!;
+    for (let seed = 1; seed <= 300; seed++) {
+      const q = makeQuestion(t, mulberry32(seed));
+      const value = (c: number) => Math.floor(c / 100) / (c % 100);
+      for (const c of q.choices) if (c !== q.answer) expect(value(c)).not.toBeCloseTo(value(q.answer));
     }
   });
 

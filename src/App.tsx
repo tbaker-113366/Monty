@@ -11,6 +11,7 @@ import { Game } from './pages/play/Game';
 import { WhoIsPlaying } from './pages/play/WhoIsPlaying';
 import { StickerBook } from './pages/play/StickerBook';
 import { WorldMap } from './pages/play/WorldMap';
+import { Resting } from './pages/play/Resting';
 
 const ContentReview = lazy(() => import('./pages/ContentReview').then((m) => ({ default: m.ContentReview })));
 
@@ -23,12 +24,13 @@ function AppEntry() {
   return <Navigate to="/app/play" replace />;
 }
 
-/** Child and parent screens need a finished setup. */
-function Ready({ children }: { children: ReactNode }) {
+/** Child and parent screens need a finished setup. Play also needs a live subscription. */
+function Ready({ children, play = true }: { children: ReactNode; play?: boolean }) {
   const { loading, parent, setupStep } = useFamily();
   if (loading) return null;
   if (!parent) return <Navigate to="/app" replace />;
   if (setupStep !== 'done') return <Navigate to="/app/setup" replace />;
+  if (play && parent.subscriptionStatus === 'cancelled' && !parent.pilot) return <Resting />;
   return children;
 }
 
@@ -51,7 +53,7 @@ export default function App() {
           <Route path="/app/play/:childId/warm-up" element={<Ready><Game warmup /></Ready>} />
           <Route path="/app/play/:childId/world/:worldId" element={<Ready><Game key="session" /></Ready>} />
           <Route path="/app/play/:childId/stickers" element={<Ready><StickerBook /></Ready>} />
-          <Route path="/app/parent" element={<Ready><ParentArea /></Ready>} />
+          <Route path="/app/parent" element={<Ready play={false}><ParentArea /></Ready>} />
           <Route path="/app/content-review" element={<Suspense fallback={null}><ContentReview /></Suspense>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

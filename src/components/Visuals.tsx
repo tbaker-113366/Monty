@@ -34,6 +34,14 @@ function VisualBody({ visual, choices }: { visual: Visual; choices: number[] }) 
       return <NumberLine {...visual} />;
     case 'placeValue':
       return <PlaceValue numbers={visual.numbers.length ? visual.numbers : choices} highlight={visual.highlight} best={visual.best} />;
+    case 'groups':
+      return <Groups {...visual} />;
+    case 'fractionShape':
+      return <FractionShape {...visual} />;
+    case 'coins':
+      return <Coins coins={visual.coins} countOn={visual.countOn} />;
+    case 'clock':
+      return <Clock {...visual} />;
     default:
       return null;
   }
@@ -241,5 +249,171 @@ export function PlaceValue({ numbers, highlight, best }: { numbers: number[]; hi
         </div>
       ))}
     </div>
+  );
+}
+
+/** Equal groups in circles, with running totals when counting in steps. */
+export function Groups({ groups, size, countOn = 0, highlightGroup }: { groups: number; size: number; countOn?: number; highlightGroup?: number }) {
+  return (
+    <div className="groups" role="img" aria-label={`${groups} groups of ${size}`}>
+      {Array.from({ length: groups }, (_, g) => (
+        <div key={g} className={`group${highlightGroup === undefined ? '' : highlightGroup === g ? ' lit' : ' dim'}`}>
+          <div className={`group-dots${size > 6 ? ' many' : ''}`}>
+            {Array.from({ length: size }, (_, i) => (
+              <span key={i} className="dot" style={{ animationDelay: `${g * 120 + i * 30}ms` }} />
+            ))}
+          </div>
+          <span className={`group-total${g < countOn ? '' : ' blank'}`} style={{ animationDelay: `${300 + g * 500}ms` }}>
+            {g < countOn ? (g + 1) * size : ''}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A bar or circle cut into equal parts, some shaded. */
+export function FractionShape({ shape, parts, shaded, countParts }: { shape: 'bar' | 'circle'; parts: number; shaded: number; countParts?: boolean }) {
+  const label = `${shape === 'bar' ? 'Bar' : 'Circle'} in ${parts} equal parts, ${shaded} shaded`;
+  const fill = (i: number) => (i < shaded ? 'var(--monty-blue)' : 'var(--white)');
+  const text = (i: number, x: number, y: number) =>
+    countParts && (
+      <text key={`t${i}`} x={x} y={y} textAnchor="middle" dominantBaseline="central" className="frac-num" style={{ animationDelay: `${i * 400}ms` }} fill={i < shaded ? '#fff' : 'var(--ink)'}>
+        {i + 1}
+      </text>
+    );
+  if (shape === 'bar') {
+    const w = 480 / parts;
+    return (
+      <svg className="fraction-shape" viewBox="0 0 500 120" role="img" aria-label={label}>
+        {Array.from({ length: parts }, (_, i) => (
+          <g key={i}>
+            <rect x={10 + i * w} y={10} width={w} height={100} fill={fill(i)} stroke="var(--ink)" strokeWidth="4" />
+            {text(i, 10 + i * w + w / 2, 60)}
+          </g>
+        ))}
+      </svg>
+    );
+  }
+  const r = 100;
+  const c = 110;
+  const pt = (a: number, rr = r) => [c + rr * Math.sin(a), c - rr * Math.cos(a)];
+  return (
+    <svg className="fraction-shape circle" viewBox="0 0 220 220" role="img" aria-label={label}>
+      {Array.from({ length: parts }, (_, i) => {
+        const a0 = (i / parts) * 2 * Math.PI;
+        const a1 = ((i + 1) / parts) * 2 * Math.PI;
+        const [x0, y0] = pt(a0);
+        const [x1, y1] = pt(a1);
+        const [tx, ty] = pt((a0 + a1) / 2, r * 0.55);
+        const d = parts === 1 ? '' : `M ${c} ${c} L ${x0} ${y0} A ${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1} Z`;
+        return (
+          <g key={i}>
+            {parts === 1 ? <circle cx={c} cy={c} r={r} fill={fill(i)} stroke="var(--ink)" strokeWidth="4" /> : <path d={d} fill={fill(i)} stroke="var(--ink)" strokeWidth="4" strokeLinejoin="round" />}
+            {text(i, tx, ty)}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+const COIN_STYLE: Record<number, { r: number; fill: string; label: string }> = {
+  1: { r: 26, fill: '#d98c4a', label: '1p' },
+  2: { r: 32, fill: '#d98c4a', label: '2p' },
+  5: { r: 24, fill: '#cfd5df', label: '5p' },
+  10: { r: 33, fill: '#cfd5df', label: '10p' },
+  20: { r: 30, fill: '#cfd5df', label: '20p' },
+  50: { r: 36, fill: '#cfd5df', label: '50p' },
+  100: { r: 33, fill: '#f2c94c', label: '£1' },
+  200: { r: 38, fill: '#f2c94c', label: '£2' },
+};
+
+/** Coins drawn to size, with running totals when counting on. */
+export function Coins({ coins, countOn = 0 }: { coins: number[]; countOn?: number }) {
+  const totals = coins.map((_, i) => coins.slice(0, i + 1).reduce((a, b) => a + b, 0));
+  return (
+    <div className="coins" role="img" aria-label={`Coins: ${coins.map((c) => COIN_STYLE[c]?.label ?? `${c}p`).join(', ')}`}>
+      {coins.map((c, i) => {
+        const running = totals[i];
+        const st = COIN_STYLE[c] ?? { r: 30, fill: '#cfd5df', label: `${c}p` };
+        // 20p and 50p are seven-sided.
+        const heptagon = c === 20 || c === 50;
+        const points = Array.from({ length: 7 }, (_, k) => {
+          const a = (k / 7) * 2 * Math.PI;
+          return `${40 + st.r * Math.sin(a)},${40 - st.r * Math.cos(a)}`;
+        }).join(' ');
+        return (
+          <div key={i} className="coin-wrap" style={{ animationDelay: `${i * 80}ms` }}>
+            <svg viewBox="0 0 80 80" className="coin">
+              {heptagon ? (
+                <polygon points={points} fill={st.fill} stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round" />
+              ) : (
+                <circle cx="40" cy="40" r={st.r} fill={st.fill} stroke="var(--ink)" strokeWidth="3" />
+              )}
+              <text x="40" y="41" textAnchor="middle" dominantBaseline="central" className="coin-label" fontSize={st.r > 28 ? 20 : 16}>
+                {st.label}
+              </text>
+            </svg>
+            {countOn > 0 && (
+              <span className={`group-total${i < countOn ? '' : ' blank'}`} style={{ animationDelay: `${300 + i * 500}ms` }}>
+                {i < countOn ? (running < 100 ? `${running}p` : `£${(running / 100).toFixed(2)}`) : ''}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+type ClockProps = { hour: number; minute: number; highlight?: 'hour' | 'minute'; sweep?: boolean; fiveMinuteLabels?: boolean };
+
+/** An analogue clock face. The minute hand is long and blue, the hour hand short and orange. */
+export function Clock({ hour, minute, highlight, sweep, fiveMinuteLabels }: ClockProps) {
+  const c = 130;
+  const at = (deg: number, r: number) => [c + r * Math.sin((deg * Math.PI) / 180), c - r * Math.cos((deg * Math.PI) / 180)];
+  const minDeg = minute * 6;
+  const hourDeg = ((hour % 12) + minute / 60) * 30;
+  const [mx, my] = at(minDeg, 92);
+  const [hx, hy] = at(hourDeg, 58);
+  const [sx, sy] = at(minDeg, 104);
+  return (
+    <svg className="clock" viewBox="0 0 260 260" role="img" aria-label="Clock">
+      <circle cx={c} cy={c} r="112" fill="var(--white)" stroke="var(--ink)" strokeWidth="6" />
+      {sweep && minute > 0 && (
+        <path
+          className="clock-sweep"
+          d={minute === 60 ? '' : `M ${c} ${c} L ${c} ${c - 104} A 104 104 0 ${minDeg > 180 ? 1 : 0} 1 ${sx} ${sy} Z`}
+          fill="var(--monty-blue-soft)"
+        />
+      )}
+      {Array.from({ length: 60 }, (_, i) => {
+        const [x1, y1] = at(i * 6, i % 5 ? 104 : 98);
+        const [x2, y2] = at(i * 6, 108);
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--ink)" strokeWidth={i % 5 ? 1.5 : 3} />;
+      })}
+      {Array.from({ length: 12 }, (_, i) => {
+        const n = i + 1;
+        const [x, y] = at(n * 30, 80);
+        return (
+          <text key={n} x={x} y={y} textAnchor="middle" dominantBaseline="central" className="clock-num">
+            {n}
+          </text>
+        );
+      })}
+      {fiveMinuteLabels &&
+        Array.from({ length: 12 }, (_, i) => {
+          const [x, y] = at(i * 30, 124);
+          return (
+            <text key={i} x={x} y={y} textAnchor="middle" dominantBaseline="central" className="clock-five" style={{ animationDelay: `${i * 250}ms` }}>
+              {i * 5}
+            </text>
+          );
+        })}
+      <line x1={c} y1={c} x2={hx} y2={hy} stroke="var(--horn-orange)" strokeWidth="11" strokeLinecap="round" className={highlight === 'minute' ? 'hand dim' : highlight === 'hour' ? 'hand lit' : 'hand'} />
+      <line x1={c} y1={c} x2={mx} y2={my} stroke="var(--monty-blue)" strokeWidth="7" strokeLinecap="round" className={highlight === 'hour' ? 'hand dim' : highlight === 'minute' ? 'hand lit' : 'hand'} />
+      <circle cx={c} cy={c} r="9" fill="var(--ink)" />
+    </svg>
   );
 }

@@ -481,3 +481,15 @@
 .center {
   text-align: center;
 }
+
+/* Pilot code on the trial step */
+.pilot-link {
+  align-self: center;
+  margin-top: 4px;
+}
+.pilot-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}

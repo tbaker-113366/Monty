@@ -12,6 +12,18 @@ export const MISTAKE_TEXT = {
   'added-instead-of-subtracted': 'Went the wrong way: more instead of less, or less instead of more',
   'place-value-confusion': 'Mixed up tens and ones (or hundreds and tens)',
   'bond-confusion': 'Used the wrong number bond',
+  'added-instead-of-multiplied': 'Added the numbers instead of multiplying (like 3 × 4 = 7)',
+  'wrong-times-table-fact': 'Landed on a neighbouring times-table fact',
+  'divided-by-wrong-number': 'Shared into the wrong number of groups',
+  'bigger-denominator-bigger-part': 'Thought a bigger bottom number means a bigger part (like 1/4 bigger than 1/2)',
+  'shaded-over-unshaded': 'Compared shaded parts with unshaded parts (like 1/3 for 1/4)',
+  'gave-the-whole-amount': 'Gave the whole amount instead of the fraction of it',
+  'unshaded-part': 'Named the part that is not shaded',
+  'counted-coins-not-value': 'Counted the coins instead of adding up what they are worth',
+  'hour-and-minute-hands-swapped': 'Mixed up the hour hand and the minute hand',
+  'read-the-wrong-hour': 'Read the wrong hour when the short hand was between two numbers',
+  'past-and-to-mixed-up': "Mixed up 'past' and 'to' (quarter past for quarter to)",
+  'read-number-not-minutes': 'Read the number the long hand points at, not the minutes (4 instead of 20 past)',
   guess: 'Possibly a guess',
 } as const;
 export type MistakeKey = keyof typeof MISTAKE_TEXT;
@@ -57,6 +69,68 @@ export const HOME_ACTIVITIES: Record<string, string[]> = {
   ],
   'bb-bonds-100': [
     'At the shop, pretend everything costs under £1. "It costs 45p. How much change from £1?"',
+  ],
+  'pp-add-20': [
+    'Roll two dice (or pick two cards), then add 10 to one of them. Add the numbers by counting on from the bigger one.',
+    'Say a number from 10 to 15. They add 3 by counting on out loud. Then try adding 4.',
+  ],
+  'pp-sub-20': [
+    'Line up 15 toys. Take some away and ask how many are left. Count back together to check.',
+  ],
+  'pp-add-tens': [
+    'Say a two-digit number like 34. Take turns adding 10 each time: 44, 54, 64… Which digit keeps changing?',
+  ],
+  'pp-add-ones': [
+    'Try 38 + 5 together: "How many to get to 40?" (2), "and how many left?" (3), so 43. Try a few more.',
+  ],
+  'pp-sub-tens-3d': [
+    'Say a three-digit number like 365. Take away 20, then 30. Which digit changes? Which stay the same?',
+  ],
+  'tt-groups': [
+    'Put socks into pairs. Count the pairs in 2s: 2, 4, 6… How many socks altogether?',
+  ],
+  'tt-tables-2-5-10': [
+    'Count in 5s on the way to school, one number per lamp post (or every 5 steps). Then try 2s and 10s.',
+    'Ask "How many fingers on 4 hands?" Count in 5s to find out. Try 3 hands, 6 hands.',
+  ],
+  'tt-share': [
+    'Share 12 grapes or pieces of pasta between 3 teddies, one at a time. How many does each get?',
+  ],
+  'tt-tables-3-4-8': [
+    'Count in 4s while doing star jumps: 4, 8, 12… How far can they get? Then try 3s.',
+  ],
+  'ff-half': [
+    'Cut a slice of toast or a sandwich into two equal halves. Are they really the same size? Then share 8 grapes in half.',
+  ],
+  'ff-quarter': [
+    'Fold a piece of paper into 4 equal parts. Colour one quarter. Then share 12 raisins into quarters.',
+  ],
+  'ff-name': [
+    'Cut a pizza or a paper circle into 4 equal parts. Take some away and ask: what fraction is left?',
+  ],
+  'ff-of-amount': [
+    'Share 15 small things into 3 equal groups. What is one third? Two thirds?',
+  ],
+  'co-coins': [
+    'Put out a few 1p, 2p and 5p coins. Ask them to count how much money there is, starting with the biggest coin.',
+  ],
+  'co-total': [
+    'Play shop with real coins. Price a toy at 37p and let them choose coins to pay exactly.',
+  ],
+  'co-change': [
+    'Play shop: things cost under £1 and they pay with a £1 coin. Count up to work out the change together.',
+  ],
+  'ci-oclock-half': [
+    'At o\'clock or half past, ask them to look at a clock and tell you the time. Which hand is the hour?',
+  ],
+  'ci-quarter': [
+    'When it is quarter past or quarter to, point at a clock and ask what time it is. Where is the long hand?',
+  ],
+  'ci-five-minutes': [
+    'At any time, ask them to count in 5s round the clock to the long hand. How many minutes past is it?',
+  ],
+  'ci-duration': [
+    'Time something real: "Teeth starts at 7:10 and ends at 7:15. How many minutes was that?"',
   ],
 };
 

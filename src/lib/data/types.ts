@@ -16,6 +16,16 @@ export interface Parent {
   subscriptionStatus: 'none' | 'trialing' | 'active' | 'cancelled';
   /** Send the Sunday report by email as well as showing it here. */
   reportEmails: boolean;
+  /** A pilot family: free access through a pilot code, no payment. */
+  pilot: boolean;
+}
+
+/** The parent's weekly check-in during the pilot. */
+export interface Feedback {
+  weekStart: string;
+  rating: number | null;
+  wouldPay: 'yes' | 'maybe' | 'no' | null;
+  comment: string;
 }
 
 export interface Child {
@@ -114,9 +124,14 @@ export interface DataStore {
   latestReport(childId: string): Promise<SavedReport | null>;
 
   /** Start the free trial through Stripe Checkout. 'demo' means there is no payment step. */
-  startCheckout(plan: Plan): Promise<'redirected' | 'demo'>;
+  startCheckout(plan: Plan, restart?: boolean): Promise<'redirected' | 'demo'>;
   /** Stripe's billing page, to change card or cancel. Null in demo mode. */
   billingPortalUrl(): Promise<string | null>;
+  /** Join the pilot with a code instead of paying. Resolves false if the code is wrong. */
+  joinPilot(code: string): Promise<boolean>;
+
+  feedbackFor(weekStart: string): Promise<Feedback | null>;
+  saveFeedback(f: Feedback): Promise<void>;
 
   deleteAllData(): Promise<void>;
 }

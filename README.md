@@ -4,9 +4,18 @@ A gamified maths tutor for Years 1–3 (ages 5–8). Monty, a friendly maths mon
 
 This repo holds the **marketing website** (`/`) and the **app** (`/app`), a touch-first installable web app (PWA) for tablets and phones.
 
-## Status: Phase 3 (Parent side) of the 8-week MVP plan
+## Status: Phase 4 (Pilot) of the 8-week MVP plan
 
-Phase 3 added:
+Phase 4 added:
+
+- **All 7 worlds.** Plus Peaks (adding and subtracting to 100 and with 3-digit numbers), Times Town (groups, sharing, the 2, 5, 10, 3, 4 and 8 times tables), Fraction Falls (halves, quarters, thirds, naming fractions, fractions of amounts), Coin Castle (coin values, totals, change) and Clock Island (o'clock to 5 minutes, durations). 18 new templates over 20 new skills, with new pictures: groups, fraction bars and pies, coins and a clock face.
+- **Unlocking.** Counting Cove and Bond Bay are open from the start. A world opens when the world before it is 60% done (or once the child has started it): Bond Bay → Plus Peaks; Counting Cove → Times Town, Coin Castle and Clock Island; Times Town → Fraction Falls.
+- **Pilot codes.** A family with the pilot code taps "I have a pilot code" at the trial step and plays free for the pilot, with no card. The code is checked on the server (`join-pilot`).
+- **Weekly check-in** for pilot families in the parent area: how the week went (1–5), "Would you pay £7.99 a month?" and a comment. The Sunday email links to it.
+- **Go/no-go numbers** as database views (see below): GO when at least 50% of families play 4+ days a week and at least 20% say they'd pay.
+- **Cancelled plans.** When a subscription is cancelled, Monty has a rest: the child sees a friendly screen and the parent can restart the plan (no second free trial).
+
+### Phase 3 (Parent side)
 
 - **Stickers and Monty's outfits.** A sticker after the first game, then one every 3 games (12 in the book). Outfits: Starter from day one, Star student when a world has all 3 stars, Maths royalty when the sticker book is full. All cosmetic, nothing to buy. Sticker book and wardrobe at `/app/play/<child>/stickers`.
 - **The weekly report.** Days played, minutes, skills mastered, the skill to watch, the mistake pattern Monty spotted, a 2-minute home activity from an approved list, and a note when a child is ready for the next year. It shows live in the parent area, and every Sunday the `weekly-report` function saves it and emails it.
@@ -36,7 +45,7 @@ Phase 3 added:
 | Parent area behind the PIN: progress per skill, sound, sign out, delete all data | `src/pages/parent` |
 | Supabase schema with row-level security | `supabase/migrations/0001_init.sql` |
 
-**Not yet:** the other five worlds (Phase 4). Play isn't blocked when a subscription is cancelled yet. All question templates are drafts (`approvedBy: null`) until a primary teacher signs them off.
+**Not yet:** PostHog (the pilot gate uses database views instead). All question templates, 31 in total, are drafts (`approvedBy: null`) until a primary teacher signs them off at `/app/content-review`.
 
 ## Run it
 
@@ -99,6 +108,32 @@ These run as Supabase Edge Functions in `supabase/functions`. You need the [Supa
 
    That's 07:00 UTC every Sunday (7 or 8am UK time). To try it straight away, run the `select net.http_post(...)` part on its own.
 
+## Running the pilot (Phase 4)
+
+1. In the SQL editor, run `supabase/migrations/0003_pilot.sql` (only this file).
+2. Pick a long pilot code that's hard to guess, set it, and deploy the new and changed functions:
+
+   ```bash
+   npx supabase secrets set PILOT_CODE=<a long code>
+   npx supabase functions deploy join-pilot
+   npx supabase functions deploy create-checkout
+   npx supabase functions deploy stripe-webhook --no-verify-jwt
+   npx supabase functions deploy weekly-report --no-verify-jwt
+   ```
+
+3. Give the code to the 15–20 pilot families. They sign up as normal and use "I have a pilot code" at the trial step.
+4. Read the numbers in the SQL editor (they're in a `pilot` schema the app can't reach):
+
+   ```sql
+   select * from pilot.gate;         -- the go/no-go decision
+   select * from pilot.weekly_gate;  -- week by week
+   select * from public.feedback order by week_start desc;  -- ratings and comments
+   ```
+
+   A family's "days a week" is averaged over every week since they joined, counting weeks they didn't play as 0. "Would pay" uses each family's latest answer; Maybe doesn't count as yes.
+
+To change a pilot code, set `PILOT_CODE` again. Families who already joined stay in the pilot.
+
 The AI summary uses Claude Opus 5.5 at low effort, once per child per week, on a few hundred tokens each way: about 1p per report, or roughly 5p per child a month. If Claude declines a request, the API retries on a fallback model; if that fails too, the template summary is used.
 
 ## Scripts
@@ -107,6 +142,7 @@ The AI summary uses Claude Opus 5.5 at low effort, once per child per week, on a
 | --- | --- |
 | `npm run dev` | Local dev server |
 | `npm test` | Content, engine, rewards and report tests (every template checked across 500 seeds) |
+| `npm run preview` | Serve the production build locally |
 | `npm run build` | Type-check and production build into `dist/` |
 | `npm run lint` | oxlint |
 

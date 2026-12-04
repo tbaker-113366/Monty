@@ -3,6 +3,13 @@ export const localDate = (d: Date = new Date()) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
+/** The Monday that starts this week, as a local date. Weeks run Monday to Sunday. */
+export const mondayOf = (d: Date = new Date()) => {
+  const m = new Date(d);
+  m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+  return localDate(m);
+};
+
 export const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()

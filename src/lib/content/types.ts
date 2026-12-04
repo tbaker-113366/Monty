@@ -18,6 +18,8 @@ export interface World {
   /** Worlds with content in this build. The rest show as locked islands. */
   available: boolean;
   unlockOrder: number;
+  /** Opens when this world is 60% mastered. None: open from the start. */
+  requires?: WorldId;
 }
 
 export interface Skill {
@@ -81,6 +83,43 @@ export type Visual = (
       landing?: number;
     }
   | { kind: 'placeValue'; numbers: number[]; highlight: 'tens' | 'both'; best?: number }
+  | {
+      /** Equal groups of counters, for times and sharing. */
+      kind: 'groups';
+      groups: number;
+      size: number;
+      /** Running totals under the first this-many groups: 5, 10, 15… */
+      countOn?: number;
+      /** Light up one group, e.g. "one of the 4 equal groups". */
+      highlightGroup?: number;
+    }
+  | {
+      /** A bar or circle cut into equal parts with some shaded. */
+      kind: 'fractionShape';
+      shape: 'bar' | 'circle';
+      parts: number;
+      shaded: number;
+      /** Number each part 1, 2, 3… */
+      countParts?: boolean;
+    }
+  | {
+      /** Coins, in pence. Running totals under them when counting on. */
+      kind: 'coins';
+      coins: number[];
+      /** Running totals under the first this-many coins. */
+      countOn?: number;
+    }
+  | {
+      kind: 'clock';
+      hour: number;
+      minute: number;
+      /** Draw attention to one hand. */
+      highlight?: 'hour' | 'minute';
+      /** Shade the minutes swept from the 12 so far (quarter past, half past…). */
+      sweep?: boolean;
+      /** Show 5, 10, 15… around the outside. */
+      fiveMinuteLabels?: boolean;
+    }
   | { kind: 'none' }
 ) & {
   /** A short sum or phrase under the picture, e.g. "8 + 2 = 10". */
@@ -100,6 +139,8 @@ export interface Question {
   visual: Visual;
   choices: number[];
   answer: number;
+  /** How to show the tiles when they aren't plain numbers: pence, a time, a fraction. */
+  answerFormat?: AnswerFormat;
   /** Maps a wrong choice to the mistake it usually means. */
   mistakeFor: Record<number, MistakeTag>;
   /** Spoken, visual-first hint steps. The visual reveals more at each step. */
@@ -118,7 +159,25 @@ export type MistakeTag =
   | 'added-instead-of-subtracted'
   | 'place-value-confusion'
   | 'bond-confusion'
+  | 'added-instead-of-multiplied'
+  | 'wrong-times-table-fact'
+  | 'divided-by-wrong-number'
+  | 'bigger-denominator-bigger-part'
+  | 'shaded-over-unshaded'
+  | 'unshaded-part'
+  | 'gave-the-whole-amount'
+  | 'counted-coins-not-value'
+  | 'hour-and-minute-hands-swapped'
+  | 'read-the-wrong-hour'
+  | 'past-and-to-mixed-up'
+  | 'read-number-not-minutes'
   | 'guess';
+
+/**
+ * Tile formats. Times are stored as hour × 100 + minutes (345 is quarter to 4),
+ * fractions as numerator × 100 + denominator (304 is three quarters).
+ */
+export type AnswerFormat = 'pence' | 'time' | 'fraction';
 
 export interface QuestionTemplate {
   id: string;
@@ -126,7 +185,9 @@ export interface QuestionTemplate {
   difficulty: Difficulty;
   /** Name of the teacher who signed it off; null while it is a draft awaiting review. */
   approvedBy: string | null;
-  generate: (rng: Rng) => Omit<Question, 'id' | 'templateId' | 'skillId' | 'difficulty'>;
+  /** How the answer tiles are shown, when they aren't plain numbers. */
+  answerFormat?: AnswerFormat;
+  generate: (rng: Rng) => Omit<Question, 'id' | 'templateId' | 'skillId' | 'difficulty' | 'answerFormat'>;
 }
 
 export type Rng = () => number;

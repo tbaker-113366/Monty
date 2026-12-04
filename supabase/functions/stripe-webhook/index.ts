@@ -40,13 +40,17 @@ Deno.serve(async (req) => {
         const s = event.data.object;
         const parentId = s.client_reference_id ?? s.metadata?.parent_id;
         if (!parentId) break;
+        const subId = typeof s.subscription === 'string' ? s.subscription : s.subscription?.id;
+        const sub = subId ? await stripe().subscriptions.retrieve(subId) : null;
+        const status = sub ? (STATUS[sub.status] ?? 'none') : 'trialing';
+        const { data: before } = await db.from('parents').select('trial_started_at').eq('id', parentId).single();
         await db
           .from('parents')
           .update({
             stripe_customer_id: typeof s.customer === 'string' ? s.customer : s.customer?.id,
             plan: s.metadata?.plan === 'yearly' ? 'yearly' : 'monthly',
-            trial_started_at: new Date(event.created * 1000).toISOString(),
-            subscription_status: 'trialing',
+            trial_started_at: before?.trial_started_at ?? new Date(event.created * 1000).toISOString(),
+            subscription_status: status,
           })
           .eq('id', parentId);
         break;

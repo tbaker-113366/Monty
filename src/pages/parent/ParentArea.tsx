@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Monty } from '../../components/Monty';
 import { PinPad } from '../../components/ui';
+import { formatAnswer } from '../../lib/content/format';
 import { MISTAKE_TEXT } from '../../lib/content/mistakes';
 import { SKILLS, WORLDS, skillById } from '../../lib/content/worlds';
-import { store, type AttemptRow, type Child, type Progress, type SavedReport } from '../../lib/data';
-import { hashPin } from '../../lib/data/util';
+import { store, type AttemptRow, type Child, type Feedback, type Progress, type SavedReport } from '../../lib/data';
+import { hashPin, mondayOf } from '../../lib/data/util';
 import { buildReport, templateSummary, type ReportFacts } from '../../../supabase/functions/_shared/report.ts';
 import { MASTERED, templateById } from '../../lib/engine';
 import { useFamily } from '../../lib/family';
@@ -60,6 +61,19 @@ function Dashboard() {
     );
   }, [children]);
 
+  // Back from restarting the plan in Stripe: the webhook updates the account a moment later.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('checkout') !== 'done') return;
+    let n = 0;
+    const timer = window.setInterval(() => {
+      n += 1;
+      refresh();
+      if (n >= 8) window.clearInterval(timer);
+    }, 2000);
+    window.history.replaceState(null, '', '/app/parent');
+    return () => window.clearInterval(timer);
+  }, [refresh]);
+
   const trialEnds = parent?.trialStartedAt ? new Date(new Date(parent.trialStartedAt).getTime() + 14 * 86400000) : null;
 
   return (
@@ -70,6 +84,8 @@ function Dashboard() {
           Back to Monty
         </button>
       </header>
+
+      {parent?.pilot && <CheckIn />}
 
       <section>
         <h2>This week</h2>
@@ -100,12 +116,21 @@ function Dashboard() {
           </Row>
           <Row label="Plan">
             <span>
-              {parent?.plan === 'yearly' ? 'Yearly, £59' : 'Monthly, £7.99'} · {STATUS[parent?.subscriptionStatus ?? 'none']}
+              {parent?.pilot ? 'Pilot family · free during the pilot' : parent?.plan === 'yearly' ? 'Yearly, £59' : 'Monthly, £7.99'}
+              {parent?.pilot ? '' : ` · ${STATUS[parent?.subscriptionStatus ?? 'none']}`}
               {parent?.subscriptionStatus === 'trialing' && trialEnds
                 ? ` until ${trialEnds.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`
                 : ''}
             </span>
-            {store.mode === 'supabase' && (
+            {store.mode === 'supabase' && !parent?.pilot && parent?.subscriptionStatus === 'cancelled' && (
+              <button
+                className="btn btn-primary"
+                onClick={() => store.startCheckout(parent.plan ?? 'monthly', true).catch(() => window.alert("Couldn't open the payment page. Please try again."))}
+              >
+                Restart plan
+              </button>
+            )}
+            {store.mode === 'supabase' && !parent?.pilot && parent?.subscriptionStatus !== 'cancelled' && (
               <button
                 className="btn btn-outline"
                 onClick={async () => {
@@ -159,6 +184,88 @@ function Dashboard() {
         </p>
       </section>
     </main>
+  );
+}
+
+const FACES = ['😟', '🙁', '😐', '🙂', '😄'];
+
+/** The pilot's weekly check-in: three quick questions, editable until the week ends. */
+function CheckIn() {
+  const [weekStart] = useState(() => mondayOf());
+  const [f, setF] = useState<Feedback | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    store
+      .feedbackFor(weekStart)
+      .then((x) => {
+        setF(x ?? { weekStart, rating: null, wouldPay: null, comment: '' });
+        setSaved(Boolean(x));
+      })
+      .catch(() => setF({ weekStart, rating: null, wouldPay: null, comment: '' }));
+  }, [weekStart]);
+
+  useEffect(() => {
+    if (f && window.location.hash === '#check-in') document.getElementById('check-in')?.scrollIntoView({ behavior: 'smooth' });
+  }, [f]);
+
+  if (!f) return null;
+  const set = (patch: Partial<Feedback>) => {
+    setF({ ...f, ...patch });
+    setSaved(false);
+  };
+
+  return (
+    <section id="check-in">
+      <h2>This week's check-in</h2>
+      <form
+        className="card check-in"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          await store.saveFeedback(f);
+          setSaved(true);
+        }}
+      >
+        <fieldset>
+          <legend>How did Monty go this week?</legend>
+          <div className="faces" role="radiogroup">
+            {FACES.map((face, i) => (
+              <button
+                type="button"
+                key={face}
+                role="radio"
+                aria-checked={f.rating === i + 1}
+                aria-label={`${i + 1} out of 5`}
+                className={f.rating === i + 1 ? 'on' : ''}
+                onClick={() => set({ rating: i + 1 })}
+              >
+                {face}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Would you pay £7.99 a month for Monty?</legend>
+          <div className="choices" role="radiogroup">
+            {(['yes', 'maybe', 'no'] as const).map((v) => (
+              <button type="button" key={v} role="radio" aria-checked={f.wouldPay === v} className={f.wouldPay === v ? 'on' : ''} onClick={() => set({ wouldPay: v })}>
+                {v === 'yes' ? 'Yes' : v === 'maybe' ? 'Maybe' : 'No'}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <label className="field">
+          <span>Anything we should know? (optional)</span>
+          <textarea rows={3} maxLength={2000} value={f.comment} onChange={(e) => set({ comment: e.target.value })} placeholder="What your child liked, what got in the way, any bugs…" />
+        </label>
+        <div className="check-in-foot">
+          <button className="btn btn-primary" disabled={!f.rating || !f.wouldPay}>
+            {saved ? 'Saved, thank you' : 'Send'}
+          </button>
+          <span className="muted">One check-in a week. You can change it until Sunday.</span>
+        </div>
+      </form>
+    </section>
   );
 }
 
@@ -363,7 +470,7 @@ function RecentAnswers({ childId }: { childId: string }) {
               <tr key={`${r.createdAt}-${i}`}>
                 <td>{skill?.name ?? r.templateId}</td>
                 <td>{r.numbersUsed.join(', ')}</td>
-                <td>{r.answerGiven}</td>
+                <td>{formatAnswer(r.answerGiven, templateById(r.templateId)?.answerFormat)}</td>
                 <td className={r.isCorrect ? 'good' : 'miss'}>
                   {r.isCorrect
                     ? r.hintsUsed === 0

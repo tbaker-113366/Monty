@@ -57,7 +57,7 @@ async function aiSummary(client: Anthropic, f: ReportFacts, year: number, nickna
   }
 }
 
-function emailHtml(nickname: string, summary: string, f: ReportFacts, site: string) {
+function emailHtml(nickname: string, summary: string, f: ReportFacts, site: string, pilot: boolean) {
   const row = (label: string, value: string) =>
     `<tr><td style="padding:6px 12px 6px 0;font-weight:700;vertical-align:top">${escapeHtml(label)}</td><td style="padding:6px 0">${escapeHtml(value)}</td></tr>`;
   const rows = [
@@ -76,6 +76,7 @@ function emailHtml(nickname: string, summary: string, f: ReportFacts, site: stri
 <p style="font-size:16px">${escapeHtml(summary)}</p>
 <table style="border-collapse:collapse;font-size:15px">${rows}</table>
 ${ready}
+${pilot ? `<p style="font-size:16px"><a href="${site}/app/parent#check-in" style="color:#4b57e3;font-weight:700">Tell us how this week went</a> (3 quick questions for the pilot)</p>` : ''}
 <p style="font-size:13px;color:#555b74">See more in the grown-ups area of <a href="${site}/app/parent">Monty</a>. To stop these emails, turn off "Sunday email" there.</p>
 </div>`;
 }
@@ -112,7 +113,7 @@ Deno.serve(async (req) => {
   // Paying and trialling families only.
   const { data: children, error } = await db
     .from('children')
-    .select('id, nickname, school_year, placed_at, parents!inner(email, report_emails, subscription_status)')
+    .select('id, nickname, school_year, placed_at, parents!inner(email, report_emails, subscription_status, pilot)')
     .in('parents.subscription_status', ['trialing', 'active'])
     .not('placed_at', 'is', null);
   if (error) throw error;
@@ -164,7 +165,7 @@ Deno.serve(async (req) => {
         const sent = await sendEmail(
           parent.email,
           `${child.nickname}'s week with Monty`,
-          emailHtml(child.nickname, summary, facts, site),
+          emailHtml(child.nickname, summary, facts, site, Boolean(parent.pilot)),
           emailText(child.nickname, summary, facts),
         );
         if (sent) {

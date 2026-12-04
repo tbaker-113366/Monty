@@ -29,6 +29,7 @@ export function makeQuestion(template: QuestionTemplate, rng: Rng = Math.random)
     templateId: template.id,
     skillId: template.skillId,
     difficulty: template.difficulty,
+    answerFormat: template.answerFormat,
     ...template.generate(rng),
   };
 }
@@ -83,24 +84,28 @@ export function worldProgress(world: WorldId, year: Year, mastery: Mastery) {
 }
 
 /**
- * The first world is always open. Each next world opens when the one before is
- * 60% mastered, or when the warm-up already found the child can do some of it.
+ * A world opens when the world it builds on is 60% mastered (Plus Peaks after Bond
+ * Bay, Fraction Falls after Times Town, the rest after Counting Cove), or once the
+ * child has made a start on it.
  */
 export function isWorldUnlocked(world: WorldId, year: Year, mastery: Mastery) {
   const w = WORLDS.find((x) => x.id === world)!;
   if (!w.available) return false;
-  if (w.unlockOrder === 1) return true;
+  if (!w.requires) return true;
   if (skillsInWorld(world).some((s) => (mastery[s.id] ?? 0) > 0)) return true;
-  const prev = WORLDS.find((x) => x.unlockOrder === w.unlockOrder - 1)!;
-  return worldProgress(prev.id, year, mastery) >= 0.6;
+  return worldProgress(w.requires, year, mastery) >= 0.6;
 }
 
-/** Which island Monty suggests today: the open world with the most left to learn. */
-export function suggestedWorld(year: Year, mastery: Mastery): WorldId {
+/**
+ * Which island Monty suggests today: an open world with the most left to learn,
+ * rotating by day so a child with several open worlds gets a mix.
+ */
+export function suggestedWorld(year: Year, mastery: Mastery, day = Math.floor(Date.now() / 86400000)): WorldId {
   const open = WORLDS.filter((w) => isWorldUnlocked(w.id, year, mastery));
   const unfinished = open.filter((w) => worldStars(w.id, year, mastery) < 3);
   const pool = unfinished.length ? unfinished : open;
-  return pool[pool.length - 1].id;
+  // Newest open world most days, others in turn so earlier worlds get revisited.
+  return day % 3 === 0 ? pool[day % pool.length].id : pool[pool.length - 1].id;
 }
 
 /** The skill to teach next in a world: the first one not yet mastered. */
@@ -156,7 +161,8 @@ export class Warmup {
   constructor(year: Year, rng: Rng = Math.random, length = WARMUP_LENGTH) {
     this.rng = rng;
     this.length = length;
-    this.order = WORLDS.filter((w) => w.available).map((w) => w.id);
+    // Place on the two number worlds everything else builds on; later worlds start at the bottom.
+    this.order = WORLDS.filter((w) => w.available && w.unlockOrder <= 2).map((w) => w.id);
     for (const world of this.order) {
       // Climb as far as the next year up, so a strong child is placed fairly.
       const skills = skillsInWorld(world).filter((s) => s.year <= Math.min(3, year + 1)).map((s) => s.id);

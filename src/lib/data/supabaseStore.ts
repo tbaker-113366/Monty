@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Mastery } from '../engine';
 import type { OutfitId, Reward } from '../rewards';
 import type { Year } from '../content/types';
-import type { AttemptRecord, AttemptRow, Avatar, Child, DataStore, NewChild, Parent, Plan, Progress, SavedReport, SessionRecord, WeekActivity } from './types';
+import type { AttemptRecord, AttemptRow, Avatar, Child, DataStore, NewChild, Parent, Plan, Progress, SavedReport, SessionRecord, WeekActivity, Feedback } from './types';
 import { localDate, minutesByDay } from './util';
 
 /** Online back end. Tables and row-level security live in supabase/migrations. */
@@ -29,7 +29,7 @@ export class SupabaseStore implements DataStore {
       const row = { id: auth.user.id, email: auth.user.email ?? '' };
       const { error: insertError } = await this.db.from('parents').insert(row);
       if (insertError) throw insertError;
-      return { ...row, consentGivenAt: null, pinHash: null, plan: null, trialStartedAt: null, subscriptionStatus: 'none', reportEmails: true };
+      return { ...row, consentGivenAt: null, pinHash: null, plan: null, trialStartedAt: null, subscriptionStatus: 'none', reportEmails: true, pilot: false };
     }
     return {
       id: data.id,
@@ -40,6 +40,7 @@ export class SupabaseStore implements DataStore {
       trialStartedAt: data.trial_started_at,
       subscriptionStatus: data.subscription_status,
       reportEmails: data.report_emails ?? true,
+      pilot: data.pilot ?? false,
     };
   }
 
@@ -202,13 +203,34 @@ export class SupabaseStore implements DataStore {
     return data ? { weekStart: data.week_start, summary: data.summary, facts: data.facts, createdAt: data.created_at } : null;
   }
 
-  async startCheckout(plan: Plan) {
+  async startCheckout(plan: Plan, restart = false) {
     const { data, error } = await this.db.functions.invoke('create-checkout', {
-      body: { plan, origin: window.location.origin },
+      body: { plan, origin: window.location.origin, restart },
     });
     if (error) throw error;
     window.location.assign(data.url);
     return 'redirected' as const;
+  }
+
+  async joinPilot(code: string) {
+    const { data, error } = await this.db.functions.invoke('join-pilot', { body: { code: code.trim() } });
+    if (error) return false;
+    return Boolean(data?.ok);
+  }
+
+  async feedbackFor(weekStart: string): Promise<Feedback | null> {
+    const { data, error } = await this.db.from('feedback').select('*').eq('week_start', weekStart).maybeSingle();
+    if (error) throw error;
+    return data ? { weekStart: data.week_start, rating: data.rating, wouldPay: data.would_pay, comment: data.comment ?? '' } : null;
+  }
+
+  async saveFeedback(f: Feedback) {
+    const id = await this.userId();
+    const { error } = await this.db.from('feedback').upsert(
+      { parent_id: id, week_start: f.weekStart, rating: f.rating, would_pay: f.wouldPay, comment: f.comment.slice(0, 2000) || null },
+      { onConflict: 'parent_id,week_start' },
+    );
+    if (error) throw error;
   }
 
   async billingPortalUrl() {

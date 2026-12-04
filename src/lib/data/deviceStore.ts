@@ -1,6 +1,6 @@
 import type { Mastery } from '../engine';
 import type { OutfitId, Reward } from '../rewards';
-import type { AttemptRecord, AttemptRow, Child, DataStore, NewChild, Parent, Plan, Progress, SessionRecord, WeekActivity } from './types';
+import type { AttemptRecord, AttemptRow, Child, DataStore, Feedback, NewChild, Parent, Plan, Progress, SessionRecord, WeekActivity } from './types';
 import { localDate, minutesByDay, sha256, uid } from './util';
 
 /**
@@ -15,6 +15,7 @@ interface DeviceDb {
   sessions: SessionRecord[];
   attempts: (AttemptRecord & { createdAt: string })[];
   rewards: Record<string, Reward[]>;
+  feedback?: Feedback[];
 }
 
 const KEY = 'monty.device-db.v1';
@@ -48,7 +49,7 @@ export class DeviceStore implements DataStore {
 
   async currentParent() {
     const db = this.read();
-    return db.signedIn && db.account ? { ...db.account.parent, reportEmails: db.account.parent.reportEmails ?? true } : null;
+    return db.signedIn && db.account ? { ...db.account.parent, reportEmails: db.account.parent.reportEmails ?? true, pilot: db.account.parent.pilot ?? false } : null;
   }
 
   onAuthChange(cb: () => void) {
@@ -70,6 +71,7 @@ export class DeviceStore implements DataStore {
       trialStartedAt: null,
       subscriptionStatus: 'none',
       reportEmails: true,
+      pilot: false,
     };
     const passwordHash = await sha256(`${parent.email}:${password}`);
     this.write((d) => {
@@ -221,6 +223,23 @@ export class DeviceStore implements DataStore {
 
   async billingPortalUrl() {
     return null;
+  }
+
+  /** Demo mode has no server to check the code, so any code is accepted. */
+  async joinPilot(code: string) {
+    if (!code.trim()) return false;
+    await this.updateParent({ pilot: true, plan: 'monthly', trialStartedAt: new Date().toISOString(), subscriptionStatus: 'active' });
+    return true;
+  }
+
+  async feedbackFor(weekStart: string) {
+    return this.read().feedback?.find((f) => f.weekStart === weekStart) ?? null;
+  }
+
+  async saveFeedback(f: Feedback) {
+    this.write((d) => {
+      d.feedback = [...(d.feedback ?? []).filter((x) => x.weekStart !== f.weekStart), f];
+    });
   }
 
   async deleteAllData() {

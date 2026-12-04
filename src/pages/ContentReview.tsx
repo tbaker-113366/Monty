@@ -1,3 +1,4 @@
+import { formatAnswer } from '../lib/content/format';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { VisualModel } from '../components/Visuals';
@@ -54,7 +55,7 @@ export function ContentReview() {
                     Answer tiles:{' '}
                     {q.choices.map((c) => (
                       <span key={c} className={`tile${c === q.answer ? ' right' : ''}`}>
-                        {c}
+                        {formatAnswer(c, q.answerFormat)}
                         {c !== q.answer && <small>{q.mistakeFor[c]}</small>}
                       </span>
                     ))}

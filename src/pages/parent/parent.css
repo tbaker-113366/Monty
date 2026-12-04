@@ -202,3 +202,64 @@
     margin-bottom: 6px;
   }
 }
+
+/* Pilot check-in */
+.check-in {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.check-in fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.check-in legend {
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.faces,
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.faces button,
+.choices button {
+  border: 3px solid var(--line);
+  background: var(--white);
+  border-radius: 16px;
+  min-width: 58px;
+  min-height: 52px;
+  padding: 6px 16px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.faces button {
+  font-size: 1.7rem;
+}
+.faces button.on,
+.choices button.on {
+  border-color: var(--monty-blue);
+  background: var(--monty-blue-soft);
+}
+.check-in .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 800;
+}
+.check-in textarea {
+  font: inherit;
+  font-weight: 400;
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+.check-in-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}

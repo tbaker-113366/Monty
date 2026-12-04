@@ -367,8 +367,46 @@ function TrialStep({ onBack, onDone }: StepProps) {
           {busy ? 'Opening…' : 'Start free trial'}
         </button>
         <p className="fineprint">Cancel any time before day 14 and you won't be charged.</p>
+        <PilotCode onJoined={onDone} />
       </div>
     </main>
+  );
+}
+
+/** Families in the pilot get Monty free with a code instead of starting a trial. */
+function PilotCode({ onJoined }: { onJoined: () => void }) {
+  const { refresh } = useFamily();
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState('');
+  const [state, setState] = useState<'idle' | 'checking' | 'wrong'>('idle');
+  if (!open) {
+    return (
+      <button className="link-btn pilot-link" onClick={() => setOpen(true)}>
+        I have a pilot code
+      </button>
+    );
+  }
+  return (
+    <form
+      className="pilot-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setState('checking');
+        if (await store.joinPilot(code)) {
+          await refresh();
+          onJoined();
+        } else setState('wrong');
+      }}
+    >
+      <div className="field">
+        <label htmlFor="pilot-code">Pilot code</label>
+        <input id="pilot-code" autoComplete="off" autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value)} />
+      </div>
+      {state === 'wrong' && <p className="error">That code didn't work. Check it and try again.</p>}
+      <button className="btn btn-outline btn-block" disabled={!code.trim() || state === 'checking'}>
+        {state === 'checking' ? 'Checking…' : 'Join the pilot'}
+      </button>
+    </form>
   );
 }
 
