@@ -1,0 +1,182 @@
+import type { Mastery } from '../engine';
+import type { AttemptRecord, Child, DataStore, NewChild, Parent, Progress, SessionRecord } from './types';
+import { localDate, sha256, uid } from './util';
+
+/**
+ * Demo back end: everything stays in this browser's storage. Good for trying
+ * Monty at home before Supabase is set up. One parent account per device.
+ */
+interface DeviceDb {
+  account: { parent: Parent; passwordHash: string } | null;
+  signedIn: boolean;
+  children: Child[];
+  mastery: Record<string, Mastery>;
+  sessions: SessionRecord[];
+  attempts: (AttemptRecord & { createdAt: string })[];
+}
+
+const KEY = 'monty.device-db.v1';
+const empty = (): DeviceDb => ({ account: null, signedIn: false, children: [], mastery: {}, sessions: [], attempts: [] });
+
+function load(): DeviceDb {
+  try {
+    return { ...empty(), ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+  } catch {
+    return empty();
+  }
+}
+
+export class DeviceStore implements DataStore {
+  readonly mode = 'device' as const;
+  private listeners = new Set<() => void>();
+
+  private read() {
+    return load();
+  }
+
+  private write(mutate: (db: DeviceDb) => void) {
+    const db = load();
+    mutate(db);
+    localStorage.setItem(KEY, JSON.stringify(db));
+  }
+
+  private emit() {
+    this.listeners.forEach((cb) => cb());
+  }
+
+  async currentParent() {
+    const db = this.read();
+    return db.signedIn && db.account ? db.account.parent : null;
+  }
+
+  onAuthChange(cb: () => void) {
+    this.listeners.add(cb);
+    return () => this.listeners.delete(cb);
+  }
+
+  async signUp(email: string, password: string) {
+    const db = this.read();
+    if (db.account && db.account.parent.email !== email.toLowerCase()) {
+      throw new Error('This device already has a parent account. Sign in, or delete it in settings.');
+    }
+    const parent: Parent = {
+      id: uid(),
+      email: email.toLowerCase(),
+      consentGivenAt: null,
+      pinHash: null,
+      plan: null,
+      trialStartedAt: null,
+      subscriptionStatus: 'none',
+    };
+    const passwordHash = await sha256(`${parent.email}:${password}`);
+    this.write((d) => {
+      d.account = { parent, passwordHash };
+      d.signedIn = true;
+    });
+    this.emit();
+  }
+
+  async signIn(email: string, password: string) {
+    const db = this.read();
+    const hash = await sha256(`${email.toLowerCase()}:${password}`);
+    if (!db.account || db.account.parent.email !== email.toLowerCase() || db.account.passwordHash !== hash) {
+      throw new Error("That email and password don't match.");
+    }
+    this.write((d) => {
+      d.signedIn = true;
+    });
+    this.emit();
+  }
+
+  async signInWithProvider(): Promise<void> {
+    throw new Error('Google and Apple sign-in need the online account service. Use email for now.');
+  }
+
+  async signOut() {
+    this.write((d) => {
+      d.signedIn = false;
+    });
+    this.emit();
+  }
+
+  async updateParent(patch: Partial<Parent>) {
+    this.write((d) => {
+      if (d.account) d.account.parent = { ...d.account.parent, ...patch };
+    });
+    this.emit();
+  }
+
+  async listChildren() {
+    const db = this.read();
+    return db.account ? db.children.filter((c) => c.parentId === db.account!.parent.id) : [];
+  }
+
+  async addChild(input: NewChild) {
+    const db = this.read();
+    if (!db.account) throw new Error('Not signed in');
+    const child: Child = {
+      id: uid(),
+      parentId: db.account.parent.id,
+      nickname: input.nickname,
+      schoolYear: input.schoolYear,
+      avatar: input.avatar,
+      placedAt: null,
+      createdAt: new Date().toISOString(),
+    };
+    this.write((d) => {
+      d.children.push(child);
+    });
+    return child;
+  }
+
+  async getProgress(childId: string): Promise<Progress> {
+    const db = this.read();
+    const sessions = db.sessions.filter((s) => s.childId === childId && s.endedAt);
+    return {
+      mastery: db.mastery[childId] ?? {},
+      totalStars: sessions.reduce((n, s) => n + s.starsEarned, 0),
+      daysPlayed: [...new Set(sessions.map((s) => localDate(new Date(s.endedAt!))))],
+      sessionsFinished: sessions.length,
+    };
+  }
+
+  async savePlacement(childId: string, mastery: Mastery) {
+    this.write((d) => {
+      d.mastery[childId] = { ...(d.mastery[childId] ?? {}), ...mastery };
+      const c = d.children.find((x) => x.id === childId);
+      if (c) c.placedAt = new Date().toISOString();
+    });
+  }
+
+  async setMastery(childId: string, skillId: string, pct: number) {
+    this.write((d) => {
+      d.mastery[childId] = { ...(d.mastery[childId] ?? {}), [skillId]: pct };
+    });
+  }
+
+  async startSession(childId: string) {
+    const s: SessionRecord = { id: uid(), childId, startedAt: new Date().toISOString(), endedAt: null, starsEarned: 0, questionsAnswered: 0 };
+    this.write((d) => {
+      d.sessions.push(s);
+    });
+    return s;
+  }
+
+  async recordAttempt(a: AttemptRecord) {
+    this.write((d) => {
+      d.attempts.push({ ...a, createdAt: new Date().toISOString() });
+    });
+  }
+
+  async endSession(sessionId: string, _childId: string, stars: number, answered: number) {
+    this.write((d) => {
+      const s = d.sessions.find((x) => x.id === sessionId);
+      if (s) Object.assign(s, { endedAt: new Date().toISOString(), starsEarned: stars, questionsAnswered: answered });
+    });
+  }
+
+  async deleteAllData() {
+    localStorage.removeItem(KEY);
+    this.emit();
+  }
+}

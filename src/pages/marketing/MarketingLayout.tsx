@@ -1,0 +1,34 @@
+import { useEffect, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { Monty } from '../../components/Monty';
+import '../../components/ui.css';
+import '../../components/visuals.css';
+import './marketing.css';
+
+export function MarketingLayout({ children, title }: { children: ReactNode; title?: string }) {
+  useEffect(() => {
+    document.title = title ? `${title} · Monty` : 'Monty · Maths that talks your child through it';
+  }, [title]);
+  return (
+    <div className="mk">
+      <header className="mk-nav">
+        <Link to="/" className="mk-logo">
+          <Monty size={44} title="" /> Monty
+        </Link>
+        <nav>
+          <a href="/#how">How it works</a>
+          <a href="/#pricing">Pricing</a>
+          <Link to="/app" className="btn btn-outline mk-nav-btn">
+            Sign in
+          </Link>
+        </nav>
+      </header>
+      <main>{children}</main>
+      <footer className="mk-foot">
+        <span>© {new Date().getFullYear()} Monty</span>
+        <Link to="/privacy">Privacy</Link>
+        <Link to="/terms">Terms</Link>
+      </footer>
+    </div>
+  );
+}

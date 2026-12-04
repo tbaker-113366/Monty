@@ -1,0 +1,213 @@
+import { TEMPLATES, templatesForSkill } from './content/templates';
+import type { Question, QuestionTemplate, Rng, WorldId, Year } from './content/types';
+import { SKILLS, WORLDS, skillById, skillsInWorld } from './content/worlds';
+
+export type Mastery = Record<string, number>; // skill id → 0–100
+
+export const MASTERED = 80;
+export const SESSION_LENGTH = 8;
+export const WARMUP_LENGTH = 10;
+export const BREAK_AFTER_MS = 10 * 60 * 1000;
+
+/** Small seeded generator so tests and replays are repeatable. */
+export function mulberry32(seed: number): Rng {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+let questionCounter = 0;
+export function makeQuestion(template: QuestionTemplate, rng: Rng = Math.random): Question {
+  questionCounter += 1;
+  return {
+    id: `${template.id}#${Date.now().toString(36)}${questionCounter}`,
+    templateId: template.id,
+    skillId: template.skillId,
+    difficulty: template.difficulty,
+    ...template.generate(rng),
+  };
+}
+
+/** Picks a template for a skill, easier ones while the skill is new. */
+export function pickTemplate(skillId: string, mastery: number, rng: Rng = Math.random): QuestionTemplate {
+  const options = templatesForSkill(skillId).sort((a, b) => a.difficulty - b.difficulty);
+  if (options.length === 0) throw new Error(`No templates for skill ${skillId}`);
+  if (options.length === 1) return options[0];
+  const index = mastery < 40 ? 0 : mastery < 70 ? Math.floor(rng() * options.length) : options.length - 1;
+  return options[index];
+}
+
+export const templateById = (id: string) => TEMPLATES.find((t) => t.id === id);
+
+// ───────────── Stars and mastery ─────────────
+
+/** 3 stars first try, 2 after a hint, 1 after a walkthrough. Stars only for correct answers. */
+export function starsFor(outcome: { correct: boolean; hintsUsed: number; sawWalkthrough: boolean }) {
+  if (!outcome.correct) return 0;
+  if (outcome.sawWalkthrough) return 1;
+  return outcome.hintsUsed === 0 ? 3 : 2;
+}
+
+export function updateMastery(current: number, outcome: { correct: boolean; hintsUsed: number; sawWalkthrough: boolean }) {
+  let delta: number;
+  if (!outcome.correct) delta = -6;
+  else if (outcome.sawWalkthrough) delta = 0;
+  else if (outcome.hintsUsed === 0) delta = 12;
+  else delta = 4;
+  return Math.max(0, Math.min(100, current + delta));
+}
+
+// ───────────── Worlds ─────────────
+
+/** Skills a child should be working on in a world: their year and below. */
+export const skillsForChild = (world: WorldId, year: Year) => skillsInWorld(world).filter((s) => s.year <= year);
+
+/** 0–3 stars on the map: how much of the world, up to the child's year, is mastered. */
+export function worldStars(world: WorldId, year: Year, mastery: Mastery) {
+  const skills = skillsForChild(world, year);
+  if (skills.length === 0) return 0;
+  const done = skills.filter((s) => (mastery[s.id] ?? 0) >= MASTERED).length / skills.length;
+  return done >= 1 ? 3 : done >= 2 / 3 ? 2 : done >= 1 / 3 ? 1 : 0;
+}
+
+/** Average mastery of a world, up to the child's year. */
+export function worldProgress(world: WorldId, year: Year, mastery: Mastery) {
+  const skills = skillsForChild(world, year);
+  if (skills.length === 0) return 0;
+  return skills.reduce((sum, s) => sum + Math.min(MASTERED, mastery[s.id] ?? 0), 0) / (skills.length * MASTERED);
+}
+
+/**
+ * The first world is always open. Each next world opens when the one before is
+ * 60% mastered, or when the warm-up already found the child can do some of it.
+ */
+export function isWorldUnlocked(world: WorldId, year: Year, mastery: Mastery) {
+  const w = WORLDS.find((x) => x.id === world)!;
+  if (!w.available) return false;
+  if (w.unlockOrder === 1) return true;
+  if (skillsInWorld(world).some((s) => (mastery[s.id] ?? 0) > 0)) return true;
+  const prev = WORLDS.find((x) => x.unlockOrder === w.unlockOrder - 1)!;
+  return worldProgress(prev.id, year, mastery) >= 0.6;
+}
+
+/** Which island Monty suggests today: the open world with the most left to learn. */
+export function suggestedWorld(year: Year, mastery: Mastery): WorldId {
+  const open = WORLDS.filter((w) => isWorldUnlocked(w.id, year, mastery));
+  const unfinished = open.filter((w) => worldStars(w.id, year, mastery) < 3);
+  const pool = unfinished.length ? unfinished : open;
+  return pool[pool.length - 1].id;
+}
+
+/** The skill to teach next in a world: the first one not yet mastered. */
+export function frontierSkill(world: WorldId, year: Year, mastery: Mastery) {
+  const skills = skillsForChild(world, year);
+  return skills.find((s) => (mastery[s.id] ?? 0) < MASTERED) ?? skills[skills.length - 1];
+}
+
+// ───────────── Daily session ─────────────
+
+/**
+ * A session mixes review with one new skill: mostly the frontier skill, plus a
+ * few questions on skills already learned so they stick.
+ */
+export function planSession(world: WorldId, year: Year, mastery: Mastery, rng: Rng = Math.random, length = SESSION_LENGTH) {
+  const frontier = frontierSkill(world, year, mastery);
+  const learned = skillsForChild(world, year).filter((s) => s.id !== frontier.id && (mastery[s.id] ?? 0) > 0);
+  const reviewCount = learned.length ? Math.min(3, Math.floor(length / 3)) : 0;
+  const skillIds: string[] = [];
+  for (let i = 0; i < length - reviewCount; i++) skillIds.push(frontier.id);
+  for (let i = 0; i < reviewCount; i++) skillIds.push(learned[Math.floor(rng() * learned.length)].id);
+  // Start with a review question as a warm success, then keep new and old mixed.
+  const ordered = reviewCount ? [skillIds[skillIds.length - 1], ...interleave(skillIds.slice(0, -1), rng)] : skillIds;
+  return ordered.map((id) => makeQuestion(pickTemplate(id, mastery[id] ?? 0, rng), rng));
+}
+
+function interleave(ids: string[], rng: Rng) {
+  const a = [...ids];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** After a walkthrough the child gets a similar question: same template, new numbers. */
+export const similarQuestion = (q: Question, rng: Rng = Math.random) => makeQuestion(templateById(q.templateId)!, rng);
+
+// ───────────── Warm-up placement ─────────────
+
+/**
+ * The first-session warm-up. It alternates between the two worlds and walks up
+ * or down each world's skill ladder: right answers climb, wrong answers step
+ * back. No "test" language is ever shown to the child.
+ */
+export class Warmup {
+  private ladders: Record<string, { skills: string[]; index: number; results: Record<string, boolean[]> }> = {};
+  private order: WorldId[];
+  private asked = 0;
+  private readonly rng: Rng;
+  readonly length: number;
+
+  constructor(year: Year, rng: Rng = Math.random, length = WARMUP_LENGTH) {
+    this.rng = rng;
+    this.length = length;
+    this.order = WORLDS.filter((w) => w.available).map((w) => w.id);
+    for (const world of this.order) {
+      // Climb as far as the next year up, so a strong child is placed fairly.
+      const skills = skillsInWorld(world).filter((s) => s.year <= Math.min(3, year + 1)).map((s) => s.id);
+      // Start at the first skill of the child's year, or one below it.
+      const start = Math.max(0, skills.findIndex((id) => skillById(id)!.year >= year) - 1);
+      this.ladders[world] = { skills, index: start, results: {} };
+    }
+  }
+
+  get done() {
+    return this.asked >= this.length;
+  }
+
+  get number() {
+    return this.asked + 1;
+  }
+
+  next(): Question {
+    const world = this.order[this.asked % this.order.length];
+    const ladder = this.ladders[world];
+    const skillId = ladder.skills[ladder.index];
+    return makeQuestion(pickTemplate(skillId, 0, this.rng), this.rng);
+  }
+
+  record(question: Question, correctFirstTry: boolean) {
+    this.asked += 1;
+    const world = skillById(question.skillId)!.world;
+    const ladder = this.ladders[world];
+    (ladder.results[question.skillId] ??= []).push(correctFirstTry);
+    if (correctFirstTry) ladder.index = Math.min(ladder.skills.length - 1, ladder.index + 1);
+    else ladder.index = Math.max(0, ladder.index - 1);
+  }
+
+  /** Starting mastery: skills below the highest one answered right count as learned. */
+  result(): Mastery {
+    const mastery: Mastery = {};
+    for (const world of this.order) {
+      const { skills, results } = this.ladders[world];
+      let highestRight = -1;
+      skills.forEach((id, i) => {
+        if (results[id]?.some(Boolean)) highestRight = i;
+      });
+      skills.forEach((id, i) => {
+        const r = results[id];
+        if (i < highestRight) mastery[id] = MASTERED;
+        else if (i === highestRight) mastery[id] = r!.every(Boolean) ? 60 : 45;
+        else if (r) mastery[id] = 15;
+      });
+    }
+    return mastery;
+  }
+}
+
+export const allSkillIds = () => SKILLS.map((s) => s.id);

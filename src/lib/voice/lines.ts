@@ -1,0 +1,34 @@
+/**
+ * Every line Monty can say outside a question. Written in advance and checked
+ * by a person: nothing a child hears is generated live.
+ *
+ * Keep phrases short, at a Year 1 reading level, and never make a child feel wrong.
+ */
+export const LINES = {
+  hello: ["Hi {name}! I'm Monty. I love counting things!"],
+  greet: ['Hi {name}! Ready to play?', 'Hello {name}! I missed you!', "Hi {name}! Let's do some maths magic."],
+  firstWorld: ["This is Counting Cove. Let's play a quick game so I know where to start."],
+  warmupStart: ["Let's play a quick game. Just do your best, there's no rush!"],
+  warmupDone: ['Brilliant! Now I know just the right games for you.'],
+  warmupWrong: ['Good try!', 'Ooh, nice try!'],
+  mapSuggest: ["Let's light today's lamp on {world}!"],
+  mapDone: ["Today's lamp is lit! You can play more, or come back tomorrow."],
+  locked: ['Keep playing to open this island!'],
+  whoIsPlaying: ["Who's playing today? Tap your Monty."],
+  correct: ['Yes!', 'Brilliant!', 'You got it!', 'Super counting!', 'Woohoo!'],
+  wrong: ["Nearly! Let's count them together.", 'Good try! Let me show you.', "Ooh, close! Let's look again."],
+  tryAgain: ['Have another go.', 'Try again. You can do it.'],
+  walkthroughIntro: ["Let's do it together."],
+  similar: ["Now let's try one just like it."],
+  sessionEnd: ['You earned {stars} stars today! Amazing work, {name}.'],
+  sticker: ['You got a new sticker!'],
+  breakTime: ["My brain's full of numbers! Let's stop for today."],
+} as const;
+
+export type LineKey = keyof typeof LINES;
+
+export function line(key: LineKey, vars: Record<string, string | number> = {}, pick: () => number = Math.random) {
+  const options = LINES[key];
+  const text = options[Math.floor(pick() * options.length)];
+  return text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+}

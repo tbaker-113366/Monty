@@ -1,0 +1,122 @@
+.parent {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 28px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+.parent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.parent-head h1 {
+  font-size: 2.4rem;
+}
+.parent h2 {
+  font-size: 1.6rem;
+  margin-bottom: 8px;
+}
+.muted {
+  color: var(--ink-quiet);
+}
+.kids {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+}
+.kid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.kid-head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.kid-head h3 {
+  font-size: 1.5rem;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.stats div {
+  background: var(--cream);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+}
+.stats b {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+}
+.stats span {
+  font-size: 0.85rem;
+  color: var(--ink-quiet);
+  line-height: 1.2;
+}
+.skills h4 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+.skills ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.skills li {
+  display: grid;
+  grid-template-columns: 1fr 110px;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.95rem;
+}
+.bar {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--sand);
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--monty-blue);
+}
+.bar span.done {
+  background: var(--correct-green);
+}
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.settings .row {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.settings .btn {
+  min-height: 48px;
+  font-size: 1rem;
+}
+.settings-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+}
+.btn.danger {
+  border-color: #b3401f;
+  color: #b3401f;
+}

@@ -1,0 +1,110 @@
+/** Simple line icons, drawn to match the design's 2.5px rounded strokes. */
+type P = { size?: number };
+const base = (size = 26) => ({
+  width: size,
+  height: size,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2.3,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+  'aria-hidden': true,
+});
+
+export const BackIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M15 5 8 12l7 7" />
+  </svg>
+);
+export const HomeIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" />
+  </svg>
+);
+export const SpeakerIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" />
+    <path d="M15.5 9a4 4 0 0 1 0 6M18 7a7 7 0 0 1 0 10" />
+  </svg>
+);
+export const MuteIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" />
+    <path d="m16 10 4 4m0-4-4 4" />
+  </svg>
+);
+export const StarIcon = ({ size = 24, filled = true }: P & { filled?: boolean }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+    <path
+      d="m12 2.8 2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"
+      fill={filled ? '#ffd66b' : 'none'}
+      stroke="#1f2340"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+export const BulbIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" />
+  </svg>
+);
+export const LockIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <rect x="5" y="11" width="14" height="10" rx="2.5" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+);
+export const PersonIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+  </svg>
+);
+export const ChatCheckIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M4 12a8 8 0 1 1 3.3 6.5L3 20l1.4-4.1A8 8 0 0 1 4 12z" />
+    <path d="m8.5 12 2.5 2.5 4.5-5" />
+  </svg>
+);
+export const ShieldIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M12 3 5 6v6c0 4.5 3 7.7 7 9 4-1.3 7-4.5 7-9V6z" />
+  </svg>
+);
+export const BinIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+  </svg>
+);
+export const TimerIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <circle cx="12" cy="13" r="8" />
+    <path d="M12 9v4l2.5 2M9 2h6" />
+  </svg>
+);
+export const PlayIcon = ({ size = 20 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+    <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
+  </svg>
+);
+export const DeleteKeyIcon = ({ size = 36 }: P) => (
+  <svg {...base(size)}>
+    <path d="M9 5h11v14H9l-6-7z" />
+    <path d="m12 9.5 5 5m0-5-5 5" />
+  </svg>
+);
+export const BookIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M6 3h11a1 1 0 0 1 1 1v17l-6-3-6 3V4a1 1 0 0 1 1-1z" />
+    <path d="m12 7 1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z" />
+  </svg>
+);
+export const LampIcon = ({ size, lit }: P & { lit?: boolean }) => (
+  <svg {...base(size)}>
+    <path d="M9 3h6l1 4H8z" fill={lit ? '#ffd66b' : 'none'} />
+    <rect x="9" y="7" width="6" height="11" rx="2" fill={lit ? '#ffd66b' : 'none'} />
+    <path d="M8 21h8M12 18v3" />
+  </svg>
+);
