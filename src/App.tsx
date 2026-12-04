@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { FamilyProvider, useFamily } from './lib/family';
 import { Home } from './pages/marketing/Home';
@@ -10,6 +10,8 @@ import { ParentArea } from './pages/parent/ParentArea';
 import { Game } from './pages/play/Game';
 import { WhoIsPlaying } from './pages/play/WhoIsPlaying';
 import { WorldMap } from './pages/play/WorldMap';
+
+const ContentReview = lazy(() => import('./pages/ContentReview').then((m) => ({ default: m.ContentReview })));
 
 /** /app: welcome if signed out, setup if unfinished, otherwise straight to play. */
 function AppEntry() {
@@ -48,6 +50,7 @@ export default function App() {
           <Route path="/app/play/:childId/warm-up" element={<Ready><Game warmup /></Ready>} />
           <Route path="/app/play/:childId/world/:worldId" element={<Ready><Game key="session" /></Ready>} />
           <Route path="/app/parent" element={<Ready><ParentArea /></Ready>} />
+          <Route path="/app/content-review" element={<Suspense fallback={null}><ContentReview /></Suspense>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </FamilyProvider>

@@ -120,3 +120,35 @@
   border-color: #b3401f;
   color: #b3401f;
 }
+
+.recent h4 {
+  margin: 8px 0 6px;
+}
+.patterns {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+.answers-log {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.answers-log th {
+  text-align: left;
+  color: var(--ink-quiet);
+  font-weight: 700;
+  border-bottom: 2px solid var(--sand);
+  padding: 4px 6px;
+}
+.answers-log td {
+  border-bottom: 1px solid var(--sand);
+  padding: 5px 6px;
+  vertical-align: top;
+}
+.answers-log .good {
+  color: var(--correct-green);
+  font-weight: 700;
+}
+.answers-log .miss {
+  color: #a4520c;
+}

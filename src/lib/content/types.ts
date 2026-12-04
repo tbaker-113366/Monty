@@ -29,13 +29,63 @@ export interface Skill {
   unlockOrder: number;
 }
 
-/** What the question screen draws to help the child see the maths. */
-export type Visual =
-  | { kind: 'tenFrames'; groups: { count: number; colour: 'blue' | 'orange' }[] }
-  | { kind: 'counters'; count: number }
-  | { kind: 'baseTen'; hundreds: number; tens: number; ones: number }
-  | { kind: 'numberLine'; from: number; to: number; step: number; marked?: number; hidden?: number }
-  | { kind: 'none' };
+export type Colour = 'blue' | 'orange';
+export type Place = 'hundreds' | 'tens' | 'ones';
+
+/** One space in a ten frame. Empty unless it has a colour. */
+export interface FrameCell {
+  colour?: Colour;
+  /** A counter that has just moved here in a hint: drawn with a dashed ring and popped in. */
+  ghost?: boolean;
+  /** A counter that has moved away: drawn faint. */
+  faded?: boolean;
+  /** An empty space Monty wants the child to look at. */
+  pulse?: boolean;
+  /** A small number in the space, for counting along. */
+  label?: string;
+}
+
+export interface Frame {
+  cells: FrameCell[];
+  /** Big label under the frame, e.g. "10". */
+  label?: string;
+}
+
+/**
+ * What the question screen draws to help the child see the maths. Each
+ * question has one for the question and one per hint step, so the picture
+ * changes as Monty explains.
+ */
+export type Visual = (
+  | { kind: 'tenFrames'; frames: Frame[] }
+  | { kind: 'counters'; count: number; countAlong?: boolean; numberedUpTo?: number }
+  | {
+      kind: 'baseTen';
+      hundreds: number;
+      tens: number;
+      ones: number;
+      highlight?: Place;
+      /** Show a running total under each piece of these groups, counting on across them. */
+      countOn?: Place[];
+      /** A block being added (+1) or taken away (-1), for "10 more" and "100 less". */
+      change?: { place: Exclude<Place, 'ones'>; by: 1 | -1 };
+    }
+  | {
+      kind: 'numberLine';
+      from: number;
+      to: number;
+      step: number;
+      marked?: number;
+      hidden?: number;
+      jumps?: { from: number; to: number; label?: string }[];
+      landing?: number;
+    }
+  | { kind: 'placeValue'; numbers: number[]; highlight: 'tens' | 'both'; best?: number }
+  | { kind: 'none' }
+) & {
+  /** A short sum or phrase under the picture, e.g. "8 + 2 = 10". */
+  caption?: string;
+};
 
 export interface Question {
   /** Unique per generated question. */
@@ -54,6 +104,8 @@ export interface Question {
   mistakeFor: Record<number, MistakeTag>;
   /** Spoken, visual-first hint steps. The visual reveals more at each step. */
   hints: string[];
+  /** The picture for hint 1, hint 2 and the walkthrough. */
+  hintVisuals: [Visual, Visual, Visual];
   /** Step-by-step answer, spoken after two hints. */
   walkthrough: string;
   numbersUsed: number[];

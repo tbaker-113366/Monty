@@ -18,6 +18,7 @@ import {
 import { useFamily } from '../../lib/family';
 import { useChild } from '../../lib/useChild';
 import { line } from '../../lib/voice/lines';
+import { chime } from '../../lib/voice/sounds';
 import { say, stop } from '../../lib/voice/voice';
 import '../../components/ui.css';
 import './play.css';
@@ -227,6 +228,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
       setFace('cheering');
       s.warm?.record(q, hintsUsed === 0);
       saveMastery(q, outcome);
+      chime();
       await speak(`${line('correct')} ${because(q)}`);
       setTimeout(advance, 500);
       return;
@@ -265,6 +267,8 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
   }
 
   const { index, total } = pos;
+  // 0 = the question's picture, 1–2 = after each hint, 3 = the walkthrough.
+  const visualStep = phase === 'walkthrough' && !warmup ? 3 : phase === 'right' ? Math.min(hintsUsed, 2) : hintsUsed;
   const title = warmup ? 'Warm-up game' : worldById(worldId as WorldId).name;
 
   return (
@@ -315,7 +319,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
               </button>
             </div>
             <div className="q-visual">
-              <VisualModel visual={q.visual} />
+              <VisualModel key={`${q.id}-${visualStep}`} visual={visualStep === 0 ? q.visual : q.hintVisuals[visualStep - 1]} choices={q.choices} />
             </div>
             <div className="answers">
               {q.choices.map((c) => {

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Monty } from '../../components/Monty';
 import { BinIcon, ChatCheckIcon, PersonIcon, ShieldIcon, SpeakerIcon } from '../../components/icons';
-import { TenFrame } from '../../components/Visuals';
+import { SimpleTenFrame } from '../../components/Visuals';
 import { WORLDS } from '../../lib/content/worlds';
 import { MarketingLayout } from './MarketingLayout';
 
@@ -64,8 +64,8 @@ export function Home() {
             </span>
           </div>
           <div className="vis-row">
-            <TenFrame count={8} colour="var(--monty-blue)" />
-            <TenFrame count={5} colour="var(--horn-orange)" />
+            <SimpleTenFrame count={8} colour="blue" />
+            <SimpleTenFrame count={5} colour="orange" />
           </div>
         </div>
         <div className="mk-demo-talk">

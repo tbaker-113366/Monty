@@ -35,6 +35,11 @@ describe('question templates', () => {
         }
         expect(q.hints.length, where).toBeGreaterThanOrEqual(2);
         expect(q.walkthrough, where).toContain(String(q.answer));
+        expect(q.hintVisuals, where).toHaveLength(3);
+        for (const v of [q.visual, ...q.hintVisuals]) {
+          if (v.kind === 'tenFrames') for (const f of v.frames) expect(f.cells, where).toHaveLength(10);
+          if (v.kind === 'numberLine') for (const j of v.jumps ?? []) expect(j.to >= v.from && j.to <= v.to, where).toBe(true);
+        }
       }
     }
   });
@@ -47,6 +52,17 @@ describe('question templates', () => {
       expect(q.answer).toBe(a + b);
       expect(q.answer).toBeGreaterThan(10);
       expect(q.walkthrough).toBe(`${a} and ${10 - a} make 10, then ${b - (10 - a)} more makes ${a + b}!`);
+    }
+  });
+
+  it('10 or 100 more or less never needs an exchange', () => {
+    const t = TEMPLATES.find((x) => x.id === 'cc-10-100-more-less.blocks')!;
+    for (let seed = 1; seed <= 500; seed++) {
+      const q = makeQuestion(t, mulberry32(seed));
+      const [n, step] = q.numbersUsed;
+      const digit = (x: number) => Math.floor(x / step) % 10;
+      expect(Math.abs(digit(q.answer) - digit(n)), `${n} → ${q.answer}`).toBe(1);
+      expect(Math.floor(q.answer / (step * 10)), `${n} → ${q.answer}`).toBe(Math.floor(n / (step * 10)));
     }
   });
 

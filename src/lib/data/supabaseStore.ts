@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Mastery } from '../engine';
 import type { Year } from '../content/types';
-import type { AttemptRecord, Avatar, Child, DataStore, NewChild, Parent, Plan, Progress, SessionRecord } from './types';
+import type { AttemptRecord, AttemptRow, Avatar, Child, DataStore, NewChild, Parent, Plan, Progress, SessionRecord } from './types';
 import { localDate } from './util';
 
 /** Online back end. Tables and row-level security live in supabase/migrations. */
@@ -157,6 +157,27 @@ export class SupabaseStore implements DataStore {
       .update({ ended_at: new Date().toISOString(), stars_earned: stars, questions_answered: answered })
       .eq('id', sessionId);
     if (error) throw error;
+  }
+
+  async recentAttempts(childId: string, limit: number): Promise<AttemptRow[]> {
+    const { data, error } = await this.db
+      .from('attempts')
+      .select('*')
+      .eq('child_id', childId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return (data ?? []).map((r) => ({
+      childId: r.child_id,
+      sessionId: r.session_id,
+      templateId: r.template_id,
+      numbersUsed: r.numbers_used,
+      answerGiven: r.answer_given,
+      isCorrect: r.is_correct,
+      hintsUsed: r.hints_used,
+      mistakeTag: r.mistake_tag,
+      createdAt: r.created_at,
+    }));
   }
 
   async deleteAllData() {

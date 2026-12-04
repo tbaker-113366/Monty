@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Monty } from '../../components/Monty';
 import { PinPad } from '../../components/ui';
-import { SKILLS, WORLDS } from '../../lib/content/worlds';
-import { store, type Child, type Progress } from '../../lib/data';
+import { MISTAKE_TEXT } from '../../lib/content/mistakes';
+import { SKILLS, WORLDS, skillById } from '../../lib/content/worlds';
+import { store, type AttemptRow, type Child, type Progress } from '../../lib/data';
 import { hashPin, localDate } from '../../lib/data/util';
-import { MASTERED } from '../../lib/engine';
+import { MASTERED, templateById } from '../../lib/engine';
 import { useFamily } from '../../lib/family';
 import { isMuted, setMuted } from '../../lib/voice/voice';
 import '../../components/ui.css';
@@ -191,8 +192,78 @@ function ChildSummary({ child, progress }: { child: Child; progress?: Progress }
               </ul>
             </div>
           ))}
+          <RecentAnswers childId={child.id} />
         </>
       )}
     </article>
+  );
+}
+
+/** The last answers, so a parent watching can see where their child gets stuck. */
+function RecentAnswers({ childId }: { childId: string }) {
+  const [rows, setRows] = useState<AttemptRow[] | null>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    store.recentAttempts(childId, 60).then(setRows).catch(() => setRows([]));
+  }, [childId]);
+
+  if (!rows || rows.length === 0) return null;
+
+  const tags = new Map<string, number>();
+  for (const r of rows) if (r.mistakeTag && r.mistakeTag !== 'guess') tags.set(r.mistakeTag, (tags.get(r.mistakeTag) ?? 0) + 1);
+  const patterns = [...tags.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const shown = open ? rows : rows.slice(0, 8);
+
+  return (
+    <div className="recent">
+      <h4>Mistakes Monty noticed</h4>
+      {patterns.length ? (
+        <ul className="patterns">
+          {patterns.map(([tag, n]) => (
+            <li key={tag}>
+              {MISTAKE_TEXT[tag as keyof typeof MISTAKE_TEXT]} <span className="muted">· {n}×</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">No repeated mistakes yet.</p>
+      )}
+      <h4>Recent answers</h4>
+      <table className="answers-log">
+        <thead>
+          <tr>
+            <th>Skill</th>
+            <th>Numbers</th>
+            <th>Answered</th>
+            <th>How it went</th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((r, i) => {
+            const skill = skillById(templateById(r.templateId)?.skillId ?? '');
+            return (
+              <tr key={`${r.createdAt}-${i}`}>
+                <td>{skill?.name ?? r.templateId}</td>
+                <td>{r.numbersUsed.join(', ')}</td>
+                <td>{r.answerGiven}</td>
+                <td className={r.isCorrect ? 'good' : 'miss'}>
+                  {r.isCorrect
+                    ? r.hintsUsed === 0
+                      ? 'Right first time'
+                      : `Right after ${r.hintsUsed} hint${r.hintsUsed > 1 ? 's' : ''}`
+                    : MISTAKE_TEXT[r.mistakeTag ?? 'guess']}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {rows.length > 8 && (
+        <button className="link-btn" onClick={() => setOpen(!open)}>
+          {open ? 'Show fewer' : `Show all ${rows.length}`}
+        </button>
+      )}
+    </div>
   );
 }

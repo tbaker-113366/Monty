@@ -4,7 +4,17 @@ A gamified maths tutor for Years 1–3 (ages 5–8). Monty, a friendly maths mon
 
 This repo holds the **marketing website** (`/`) and the **app** (`/app`), a touch-first installable web app (PWA) for tablets and phones.
 
-## Status: Phase 1 (Foundations) of the 8-week MVP plan
+## Status: Phase 2 (Play loop) of the 8-week MVP plan
+
+Phase 2 added:
+
+- **Visual hints that change the picture at each step.** Counters slide across to make 10, number-line jumps draw themselves, base-ten blocks count on, a place-value chart compares tens first, and the walkthrough ends on a sum such as `10 + 3 = 13`. Every template has a picture for hint 1, hint 2 and the walkthrough.
+- **A soft chime** for correct answers (made in the browser, no audio files). There is no sound for wrong answers.
+- **Recent answers in the parent area:** each answer, hints used and the likely mistake in plain English, plus the top mistake patterns.
+- **Content review page** at `/app/content-review`: every template with an example, its curriculum reference, answer tiles with their mistake tags, and the picture and words at each hint step. Use it for teacher sign-off.
+- Reads Supabase keys added by the Vercel integration (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`) as well as `VITE_` names.
+
+### Phase 1 (Foundations)
 
 | Built | Where |
 | --- | --- |
@@ -14,7 +24,7 @@ This repo holds the **marketing website** (`/`) and the **app** (`/app`), a touc
 | First-session warm-up that places each child on each world's skill ladder | `src/lib/engine.ts` (`Warmup`) |
 | Daily sessions of 8 questions: new skill plus review, hints, walkthrough then a similar question, 3/2/1 stars, break after 10 minutes | `src/pages/play/Game.tsx` |
 | Monty's voice v1: device text-to-speech with a UK voice, swappable for recorded audio | `src/lib/voice` |
-| 13 question templates over 11 National Curriculum skills, each wrong answer tagged with the mistake it usually means | `src/lib/content` |
+| 13 question templates over 11 National Curriculum skills (Years 1–3 number), each wrong answer tagged with the mistake it usually means | `src/lib/content` |
 | Parent area behind the PIN: progress per skill, sound, sign out, delete all data | `src/pages/parent` |
 | Supabase schema with row-level security | `supabase/migrations/0001_init.sql` |
 
@@ -35,7 +45,7 @@ With no `.env`, the app runs in **demo mode**: the parent account and all progre
 
 1. Create a project at supabase.com.
 2. In the SQL editor, run `supabase/migrations/0001_init.sql`.
-3. Copy `.env.example` to `.env` and fill in the project URL and anon key (Settings → API).
+3. Copy `.env.example` to `.env` and fill in the project URL and anon key (Settings → API). On Vercel, the Supabase integration adds these for you; redeploy after adding it.
 4. For Google sign-in, add a Google OAuth client under Authentication → Providers. Apple sign-in needs an Apple Developer account.
 5. Add your site URL plus `/app/setup` to Authentication → URL Configuration → Redirect URLs.
 

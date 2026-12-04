@@ -43,6 +43,10 @@ export interface AttemptRecord {
   mistakeTag: MistakeTag | null;
 }
 
+export interface AttemptRow extends AttemptRecord {
+  createdAt: string;
+}
+
 export interface SessionRecord {
   id: string;
   childId: string;
@@ -79,6 +83,8 @@ export interface DataStore {
   startSession(childId: string): Promise<SessionRecord>;
   recordAttempt(a: AttemptRecord): Promise<void>;
   endSession(sessionId: string, childId: string, stars: number, answered: number): Promise<void>;
+  /** Newest first. */
+  recentAttempts(childId: string, limit: number): Promise<AttemptRow[]>;
 
   deleteAllData(): Promise<void>;
 }

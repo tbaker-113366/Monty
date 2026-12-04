@@ -1,5 +1,5 @@
 import type { Mastery } from '../engine';
-import type { AttemptRecord, Child, DataStore, NewChild, Parent, Progress, SessionRecord } from './types';
+import type { AttemptRecord, AttemptRow, Child, DataStore, NewChild, Parent, Progress, SessionRecord } from './types';
 import { localDate, sha256, uid } from './util';
 
 /**
@@ -173,6 +173,13 @@ export class DeviceStore implements DataStore {
       const s = d.sessions.find((x) => x.id === sessionId);
       if (s) Object.assign(s, { endedAt: new Date().toISOString(), starsEarned: stars, questionsAnswered: answered });
     });
+  }
+
+  async recentAttempts(childId: string, limit: number): Promise<AttemptRow[]> {
+    return this.read()
+      .attempts.filter((a) => a.childId === childId)
+      .slice(-limit)
+      .reverse();
   }
 
   async deleteAllData() {

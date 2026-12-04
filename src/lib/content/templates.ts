@@ -1,4 +1,5 @@
 import type { MistakeTag, QuestionTemplate, Rng } from './types';
+import { fadeFirst, fillEmpties, frame, frames, numberCounters, startCountingEmpties } from './visualBuilders';
 
 export const randInt = (rng: Rng, lo: number, hi: number) => lo + Math.floor(rng() * (hi - lo + 1));
 
@@ -72,6 +73,11 @@ export const TEMPLATES: QuestionTemplate[] = [
         ...buildChoices(rng, n, [[n + 1, 'off-by-one'], [n - 1, 'off-by-one']], { min: 1 }),
         answer: n,
         hints: ['Touch each counter as you count it.', 'Count them one at a time. Start at 1.'],
+        hintVisuals: [
+          { kind: 'counters', count: n, countAlong: true },
+          { kind: 'counters', count: n, numberedUpTo: Math.min(n - 1, 5) },
+          { kind: 'counters', count: n, numberedUpTo: n, caption: `${n} counters` },
+        ],
         walkthrough: `Let's count together. ${countAlong(1, n)}. There are ${n} counters!`,
         numbersUsed: [n],
       };
@@ -88,10 +94,18 @@ export const TEMPLATES: QuestionTemplate[] = [
       return {
         prompt: 'How many counters?',
         speech: 'How many counters are there altogether?',
-        visual: { kind: 'tenFrames', groups: [{ count: 10, colour: 'blue' }, { count: extra, colour: 'orange' }] },
+        visual: frames([frame([{ colour: 'blue', count: 10 }]), frame([{ colour: 'orange', count: extra }])]),
         ...buildChoices(rng, n, [[n - 1, 'counted-on-from-wrong-number'], [extra, 'place-value-confusion'], [n + 1, 'off-by-one']], { min: 1 }),
         answer: n,
         hints: ['The blue frame is full. A full frame is 10.', 'Start at 10, then count on the orange ones.'],
+        hintVisuals: [
+          frames([frame([{ colour: 'blue', count: 10 }], { label: '10' }), frame([{ colour: 'orange', count: extra }])]),
+          frames([frame([{ colour: 'blue', count: 10 }], { label: '10' }), numberCounters(frame([{ colour: 'orange', count: extra }]), 'orange', 11, 1)]),
+          frames(
+            [frame([{ colour: 'blue', count: 10 }], { label: '10' }), numberCounters(frame([{ colour: 'orange', count: extra }]), 'orange', 11)],
+            `10 + ${extra} = ${n}`,
+          ),
+        ],
         walkthrough: `The full frame is 10. Then count on: ${countAlong(11, n)}. That makes ${n}!`,
         numbersUsed: [10, extra],
       };
@@ -117,6 +131,20 @@ export const TEMPLATES: QuestionTemplate[] = [
         hints: [
           `Find ${n} on the number line.`,
           more ? 'One more means one jump to the right.' : 'One less means one jump back to the left.',
+        ],
+        hintVisuals: [
+          { kind: 'numberLine', from: Math.max(0, n - 5), to: Math.max(0, n - 5) + 10, step: 1, marked: n, caption: `Start at ${n}` },
+          { kind: 'numberLine', from: Math.max(0, n - 5), to: Math.max(0, n - 5) + 10, step: 1, marked: n, jumps: [{ from: n, to: answer, label: more ? '+1' : '−1' }] },
+          {
+            kind: 'numberLine',
+            from: Math.max(0, n - 5),
+            to: Math.max(0, n - 5) + 10,
+            step: 1,
+            marked: n,
+            jumps: [{ from: n, to: answer, label: more ? '+1' : '−1' }],
+            landing: answer,
+            caption: `${n} ${more ? '+' : '−'} 1 = ${answer}`,
+          },
         ],
         walkthrough: `Start on ${n}. One jump ${more ? 'forward' : 'back'} lands on ${answer}. So one ${word} than ${n} is ${answer}!`,
         numbersUsed: [n],
@@ -149,6 +177,20 @@ export const TEMPLATES: QuestionTemplate[] = [
           `Find ${n} on the number line.`,
           more ? 'One more is one jump to the right.' : 'One less is one jump to the left.',
         ],
+        hintVisuals: [
+          { kind: 'numberLine', from: n - 3, to: n + 3, step: 1, marked: n, caption: `Start at ${n}` },
+          { kind: 'numberLine', from: n - 3, to: n + 3, step: 1, marked: n, jumps: [{ from: n, to: answer, label: more ? '+1' : '−1' }] },
+          {
+            kind: 'numberLine',
+            from: n - 3,
+            to: n + 3,
+            step: 1,
+            marked: n,
+            jumps: [{ from: n, to: answer, label: more ? '+1' : '−1' }],
+            landing: answer,
+            caption: `${n} ${more ? '+' : '−'} 1 = ${answer}`,
+          },
+        ],
         walkthrough: `Start on ${n}. One jump ${more ? 'forward' : 'back'} lands on ${answer}. So one ${word} than ${n} is ${answer}!`,
         numbersUsed: [n],
       };
@@ -174,6 +216,11 @@ export const TEMPLATES: QuestionTemplate[] = [
         ], { min: 1 }),
         answer: n,
         hints: ['Each long stick is a ten. Count the tens first.', `${tens} tens is ${tens * 10}. Now count the ones.`],
+        hintVisuals: [
+          { kind: 'baseTen', hundreds: 0, tens, ones, highlight: 'tens', countOn: ['tens'] },
+          { kind: 'baseTen', hundreds: 0, tens, ones, highlight: 'ones', countOn: ['tens', 'ones'] },
+          { kind: 'baseTen', hundreds: 0, tens, ones, countOn: ['tens', 'ones'], caption: `${tens * 10} + ${ones} = ${n}` },
+        ],
         walkthrough: `${tens} tens make ${tens * 10}. ${ones} ones more makes ${n}!`,
         numbersUsed: [tens, ones],
       };
@@ -202,6 +249,11 @@ export const TEMPLATES: QuestionTemplate[] = [
         ], { min: 10, max: answer - 1, order: 'shuffled' }),
         answer,
         hints: ['Look at the tens digit first. More tens means bigger.', 'If the tens are the same, look at the ones.'],
+        hintVisuals: [
+          { kind: 'placeValue', numbers: [], highlight: 'tens' },
+          { kind: 'placeValue', numbers: [], highlight: 'both' },
+          { kind: 'placeValue', numbers: [], highlight: 'tens', best: answer, caption: `${answer} has the most tens` },
+        ],
         walkthrough: `${answer} has ${t} tens. That's more tens than the others, so ${answer} is the biggest!`,
         numbersUsed: [answer],
       };
@@ -229,6 +281,11 @@ export const TEMPLATES: QuestionTemplate[] = [
         ], { min: 100, max: 999 }),
         answer: n,
         hints: ['Big squares are hundreds. Count those first.', 'Then the long sticks are tens, and the little cubes are ones.'],
+        hintVisuals: [
+          { kind: 'baseTen', hundreds: h, tens: t, ones: o, highlight: 'hundreds', countOn: ['hundreds'] },
+          { kind: 'baseTen', hundreds: h, tens: t, ones: o, highlight: 'tens', countOn: ['hundreds', 'tens'] },
+          { kind: 'baseTen', hundreds: h, tens: t, ones: o, countOn: ['hundreds', 'tens', 'ones'], caption: `${h * 100} + ${t * 10} + ${o} = ${n}` },
+        ],
         walkthrough: `${h} hundreds is ${h * 100}. ${t} tens is ${t * 10}. ${o} ones. Together that's ${n}!`,
         numbersUsed: [h, t, o],
       };
@@ -241,15 +298,19 @@ export const TEMPLATES: QuestionTemplate[] = [
     difficulty: 4,
     approvedBy: null,
     generate: (rng) => {
-      const n = randInt(rng, 120, 880);
       const step = rng() < 0.5 ? 10 : 100;
       const more = rng() < 0.5;
+      // Keep the changing digit between 0 and 9 so no exchange is needed
+      // (e.g. no 493 + 10). Crossing a hundred gets its own template later.
+      const hd = step === 100 ? (more ? randInt(rng, 1, 8) : randInt(rng, 2, 9)) : randInt(rng, 1, 9);
+      const td = step === 10 ? (more ? randInt(rng, 0, 8) : randInt(rng, 1, 9)) : randInt(rng, 0, 9);
+      const n = hd * 100 + td * 10 + randInt(rng, 0, 9);
       const answer = more ? n + step : n - step;
       const other = step === 10 ? 100 : 10;
       const word = more ? 'more' : 'less';
       const h = Math.floor(n / 100);
       const t = Math.floor((n % 100) / 10);
-      const place = step === 10 ? 'tens' : 'hundreds';
+      const place = step === 10 ? ('tens' as const) : ('hundreds' as const);
       return {
         prompt: `What is ${step} ${word} than ${n}?`,
         speech: `What is ${step} ${word} than ${n}?`,
@@ -260,6 +321,11 @@ export const TEMPLATES: QuestionTemplate[] = [
           [more ? n + 1 : n - 1, 'place-value-confusion'],
         ], { min: 0, max: 999 }),
         answer,
+        hintVisuals: [
+          { kind: 'baseTen', hundreds: h, tens: t, ones: n % 10, highlight: place },
+          { kind: 'baseTen', hundreds: h, tens: t, ones: n % 10, highlight: place, change: { place, by: more ? 1 : -1 } },
+          { kind: 'baseTen', hundreds: h, tens: t, ones: n % 10, change: { place, by: more ? 1 : -1 }, caption: `${n} ${more ? '+' : '−'} ${step} = ${answer}` },
+        ],
         hints: [
           `${step} ${word} only changes the ${place} digit.`,
           `${n} has ${step === 10 ? t : h} ${place}. ${more ? 'Add' : 'Take away'} one ${step === 10 ? 'ten' : 'hundred'}.`,
@@ -282,10 +348,15 @@ export const TEMPLATES: QuestionTemplate[] = [
       return {
         prompt: `${a} and what make 10?`,
         speech: `${a} and what make 10? Look at the empty spaces.`,
-        visual: { kind: 'tenFrames', groups: [{ count: a, colour: 'blue' }] },
+        visual: frames([frame([{ colour: 'blue', count: a }])]),
         ...buildChoices(rng, answer, [[a, 'bond-confusion'], [answer + 1, 'off-by-one'], [answer - 1, 'off-by-one']], { min: 0, max: 10 }),
         answer,
         hints: ['A full ten frame holds 10.', 'Count the empty spaces.'],
+        hintVisuals: [
+          frames([frame([{ colour: 'blue', count: a }], { emptyPulse: true, label: '10 spaces' })]),
+          frames([startCountingEmpties(frame([{ colour: 'blue', count: a }]))]),
+          frames([fillEmpties(frame([{ colour: 'blue', count: a }]), 'orange', 10, true)], `${a} + ${answer} = 10`),
+        ],
         walkthrough: `There are ${a} counters. Count the empty spaces: ${countAlong(1, answer)}. So ${a} and ${answer} make 10!`,
         numbersUsed: [a],
       };
@@ -305,10 +376,27 @@ export const TEMPLATES: QuestionTemplate[] = [
       return {
         prompt: `What is ${a} + ${b}?`,
         speech: `What is ${a} add ${b}? You can count the counters.`,
-        visual: { kind: 'tenFrames', groups: [{ count: a, colour: 'blue' }, { count: b, colour: 'orange' }] },
+        visual: frames([frame([{ colour: 'blue', count: a }]), frame([{ colour: 'orange', count: b }])]),
         ...buildChoices(rng, sum, [[sum - 1, 'counted-on-from-wrong-number'], [sum + 1, 'off-by-one']], { min: 1 }),
         answer: sum,
         hints: [`Fill up the blue frame first. ${a} and ${toTen} make 10.`, `Now you have 10, and ${rest} more.`],
+        hintVisuals: [
+          frames(
+            [fillEmpties(frame([{ colour: 'blue', count: a }]), 'orange', toTen), fadeFirst(frame([{ colour: 'orange', count: b }]), 'orange', toTen)],
+            `${a} + ${toTen} = 10`,
+          ),
+          frames([
+            { ...fillEmpties(frame([{ colour: 'blue', count: a }]), 'orange', toTen), label: '10' },
+            { ...fadeFirst(frame([{ colour: 'orange', count: b }]), 'orange', toTen), label: `${rest}` },
+          ]),
+          frames(
+            [
+              { ...fillEmpties(frame([{ colour: 'blue', count: a }]), 'orange', toTen), label: '10' },
+              { ...fadeFirst(frame([{ colour: 'orange', count: b }]), 'orange', toTen), label: `${rest}` },
+            ],
+            `10 + ${rest} = ${sum}`,
+          ),
+        ],
         walkthrough: `${a} and ${toTen} make 10, then ${rest} more makes ${sum}!`,
         numbersUsed: [a, b],
       };
@@ -325,13 +413,27 @@ export const TEMPLATES: QuestionTemplate[] = [
       return {
         prompt: `${a} and what make 20?`,
         speech: `${a} and what make 20? Count the empty spaces.`,
-        visual: {
-          kind: 'tenFrames',
-          groups: [{ count: Math.min(a, 10), colour: 'blue' }, { count: Math.max(0, a - 10), colour: 'blue' }],
-        },
+        visual: frames([frame([{ colour: 'blue', count: Math.min(a, 10) }]), frame([{ colour: 'blue', count: Math.max(0, a - 10) }])]),
         ...buildChoices(rng, answer, [[Math.abs(10 - a), 'bond-confusion'], [answer + 1, 'off-by-one'], [answer - 1, 'off-by-one']], { min: 0, max: 20 }),
         answer,
         hints: ['Two full frames make 20.', `Count the empty spaces in both frames.`],
+        hintVisuals: [
+          frames(
+            [frame([{ colour: 'blue', count: Math.min(a, 10) }], { emptyPulse: true }), frame([{ colour: 'blue', count: Math.max(0, a - 10) }], { emptyPulse: true })],
+            '2 full frames = 20',
+          ),
+          frames(
+            a < 10
+              ? [startCountingEmpties(frame([{ colour: 'blue', count: a }])), frame([], { emptyPulse: true })]
+              : [frame([{ colour: 'blue', count: 10 }]), startCountingEmpties(frame([{ colour: 'blue', count: a - 10 }]))],
+          ),
+          frames(
+            a < 10
+              ? [fillEmpties(frame([{ colour: 'blue', count: a }]), 'orange', 10, true), fillEmpties(frame([]), 'orange', 10, true, 11 - a)]
+              : [frame([{ colour: 'blue', count: 10 }]), fillEmpties(frame([{ colour: 'blue', count: a - 10 }]), 'orange', 10, true)],
+            `${a} + ${answer} = 20`,
+          ),
+        ],
         walkthrough: `${a} counters, and ${answer} empty spaces. So ${a} and ${answer} make 20!`,
         numbersUsed: [a],
       };
@@ -352,6 +454,18 @@ export const TEMPLATES: QuestionTemplate[] = [
         ...buildChoices(rng, answer, [[answer / 10, 'place-value-confusion'], [answer + 10, 'off-by-one'], [answer - 10, 'off-by-one']], { min: 0, max: 100 }),
         answer,
         hints: [`${a / 10} and ${10 - a / 10} make 10.`, `So ${a / 10} tens and ${10 - a / 10} tens make 10 tens. That's 100.`],
+        hintVisuals: [
+          frames([fillEmpties(frame([{ colour: 'blue', count: a / 10 }]), 'orange')], `${a / 10} + ${10 - a / 10} = 10`),
+          {
+            kind: 'numberLine',
+            from: 0,
+            to: 100,
+            step: 10,
+            marked: a,
+            jumps: Array.from({ length: 10 - a / 10 }, (_, i) => ({ from: a + i * 10, to: a + (i + 1) * 10, label: '+10' })),
+          },
+          { kind: 'numberLine', from: 0, to: 100, step: 10, marked: a, jumps: [{ from: a, to: 100, label: `+${answer}` }], landing: 100, caption: `${a} + ${answer} = 100` },
+        ],
         walkthrough: `${a / 10} and ${10 - a / 10} make 10, so ${a} and ${answer} make 100!`,
         numbersUsed: [a],
       };
@@ -379,6 +493,33 @@ export const TEMPLATES: QuestionTemplate[] = [
         ], { min: 1, max: 99 }),
         answer,
         hints: [`Jump from ${a} to the next ten, ${nextTen}.`, `That's ${nextTen - a}. Now jump from ${nextTen} to 100.`],
+        hintVisuals: [
+          { kind: 'numberLine', from: 0, to: 100, step: 10, marked: a, jumps: [{ from: a, to: nextTen, label: `+${nextTen - a}` }] },
+          {
+            kind: 'numberLine',
+            from: 0,
+            to: 100,
+            step: 10,
+            marked: a,
+            jumps: [
+              { from: a, to: nextTen, label: `+${nextTen - a}` },
+              { from: nextTen, to: 100, label: `+${100 - nextTen}` },
+            ],
+          },
+          {
+            kind: 'numberLine',
+            from: 0,
+            to: 100,
+            step: 10,
+            marked: a,
+            jumps: [
+              { from: a, to: nextTen, label: `+${nextTen - a}` },
+              { from: nextTen, to: 100, label: `+${100 - nextTen}` },
+            ],
+            landing: 100,
+            caption: `${nextTen - a} + ${100 - nextTen} = ${answer}`,
+          },
+        ],
         walkthrough: `${a} to ${nextTen} is ${nextTen - a}. ${nextTen} to 100 is ${100 - nextTen}. ${nextTen - a} and ${100 - nextTen} make ${answer}!`,
         numbersUsed: [a],
       };
