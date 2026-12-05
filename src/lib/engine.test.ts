@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TEMPLATES } from './content/templates';
 import { SKILLS } from './content/worlds';
-import { formatAnswer, fractionCode, fractionWords, timeCode, timeWords } from './content/format';
+import { formatAnswer, fractionCode, fractionWords, scoreCode, timeCode, timeWords } from './content/format';
 import {
   MASTERED,
   Warmup,
@@ -27,16 +27,43 @@ describe('question templates', () => {
       for (let seed = 1; seed <= 500; seed++) {
         const q = makeQuestion(template, mulberry32(seed));
         const where = `${template.id} seed ${seed}`;
-        expect(q.choices, where).toHaveLength(4);
-        expect(new Set(q.choices).size, where).toBe(4);
-        expect(q.choices, where).toContain(q.answer);
-        expect(q.choices.every((c) => Number.isInteger(c) && c >= 0), where).toBe(true);
-        for (const c of q.choices) {
-          if (c !== q.answer) expect(q.mistakeFor[c], `${where} choice ${c}`).toBeDefined();
+        const i = q.interaction;
+        if (!i || i.kind === 'keypad') {
+          // Tiles, or a keypad whose four choices name the likely mistakes.
+          expect(q.choices, where).toHaveLength(4);
+          expect(new Set(q.choices).size, where).toBe(4);
+          expect(q.choices, where).toContain(q.answer);
+          expect(q.choices.every((c) => Number.isInteger(c) && c >= 0), where).toBe(true);
+          for (const c of q.choices) {
+            if (c !== q.answer) expect(q.mistakeFor[c], `${where} choice ${c}`).toBeDefined();
+          }
+        } else {
+          expect(q.choices, where).toHaveLength(0);
+          expect(q.mistakeFor[q.answer], where).toBeUndefined();
         }
+        if (i?.kind === 'sort') {
+          expect(q.answer, where).toBe(scoreCode(i.items.length, i.items.length));
+          expect(new Set(i.items.map((it) => it.bin)).size, where).toBe(2);
+        }
+        if (i?.kind === 'order') {
+          expect(q.answer, where).toBe(scoreCode(i.items.length, i.items.length));
+          expect(new Set(i.items.map((it) => it.value)).size, where).toBe(i.items.length);
+        }
+        if (i?.kind === 'match') {
+          expect(q.answer, where).toBe(scoreCode(i.pairs.length, i.pairs.length));
+          expect([...i.bottomOrder].sort(), where).toEqual(i.pairs.map((_, k) => k));
+          expect(new Set(i.pairs.map(([, b]) => b.label ?? JSON.stringify(b.visual))).size, where).toBe(i.pairs.length);
+        }
+        if (i?.kind === 'setClock') {
+          expect(q.answerFormat, where).toBe('time');
+          expect(q.answer % 100 % 5 === 0 && q.answer !== timeCode(12, 0), where).toBe(true);
+        }
+        if (i?.kind === 'shade') expect(q.answer > 0 && q.answer < i.parts, where).toBe(true);
         expect(q.hints.length, where).toBeGreaterThanOrEqual(2);
-        const spoken = q.answerFormat === 'time' ? timeWords(q.answer) : q.answerFormat === 'fraction' ? fractionWords(q.answer) : String(q.answer);
-        expect(q.walkthrough, where).toContain(spoken);
+        if (q.answerFormat !== 'score') {
+          const spoken = q.answerFormat === 'time' ? timeWords(q.answer) : q.answerFormat === 'fraction' ? fractionWords(q.answer) : String(q.answer);
+          expect(q.walkthrough, where).toContain(spoken);
+        }
         expect(q.hintVisuals, where).toHaveLength(3);
         for (const v of [q.visual, ...q.hintVisuals]) {
           if (v.kind === 'tenFrames') for (const f of v.frames) expect(f.cells, where).toHaveLength(10);
@@ -62,6 +89,7 @@ describe('question templates', () => {
     expect(formatAnswer(fractionCode(3, 4), 'fraction')).toBe('¾');
     expect(fractionWords(fractionCode(1, 3))).toBe('one third');
     expect(formatAnswer(45, 'pence')).toBe('45p');
+    expect(formatAnswer(scoreCode(3, 5), 'score')).toBe('3 of 5 right');
   });
 
   it('time questions have the right answer for the clock', () => {

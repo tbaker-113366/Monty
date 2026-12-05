@@ -1,0 +1,298 @@
+/* Hands-on answers: keypad, sorting, ordering, matching, clock hands and shading. */
+.act {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+}
+.act-pool,
+.match-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  min-height: 96px;
+}
+.act-card,
+.act-gap {
+  min-width: 96px;
+  min-height: 88px;
+}
+.act-card {
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 8px 14px;
+  border: var(--border);
+  border-radius: 22px;
+  background: var(--white);
+  box-shadow: 0 6px 0 var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.4rem, 3.6vw, 2.2rem);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.2s;
+}
+.act-card:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.act-card.picked {
+  background: var(--monty-blue-soft);
+  border-color: var(--monty-blue);
+  transform: translateY(-4px) scale(1.05);
+}
+.act-card.good {
+  background: #d9f2e4;
+  border-color: var(--correct-green);
+}
+.act-card:disabled {
+  color: inherit;
+  cursor: default;
+}
+.act-card.wobble {
+  animation: wobble 0.6s;
+  background: #ffe1df;
+}
+@keyframes wobble {
+  20%,
+  60% {
+    transform: translateX(-8px) rotate(-3deg);
+  }
+  40%,
+  80% {
+    transform: translateX(8px) rotate(3deg);
+  }
+}
+.act-gap {
+  border: 3px dashed #c9cde0;
+  border-radius: 22px;
+}
+.card-label {
+  white-space: nowrap;
+}
+.card-vis {
+  width: 96px;
+}
+.card-vis .vis {
+  gap: 0;
+}
+.card-vis svg {
+  width: 100%;
+  height: auto;
+}
+.card-vis .vis-caption {
+  display: none;
+}
+.act-check {
+  min-width: 240px;
+}
+
+/* Sort */
+.sort-bins {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  width: 100%;
+}
+.sort-bin {
+  min-height: 150px;
+  border: var(--border);
+  border-radius: 24px;
+  background: #f4f6ff;
+  overflow: hidden;
+  cursor: pointer;
+}
+.sort-bin.ready {
+  outline: 4px dashed var(--monty-blue);
+  outline-offset: 3px;
+}
+.sort-bin h3 {
+  margin: 0;
+  padding: 8px;
+  background: var(--monty-blue);
+  color: var(--white);
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+}
+.sort-bin-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+}
+
+/* Order */
+.order-slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.order-slot {
+  display: grid;
+  place-items: center;
+  min-width: 96px;
+  min-height: 88px;
+  border: 3px dashed var(--monty-blue);
+  border-radius: 22px;
+  color: #9aa1d8;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+}
+.order-end {
+  font-weight: 700;
+  color: var(--monty-blue-dark);
+}
+
+/* Match */
+.match-card {
+  min-width: 110px;
+}
+.match-dot {
+  position: absolute;
+  bottom: -14px;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--white);
+  border-radius: 50%;
+}
+.match-dot.top {
+  top: -14px;
+  bottom: auto;
+}
+
+/* Keypad */
+.keypad-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: center;
+  justify-content: center;
+}
+.keypad-box {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  min-width: 170px;
+  padding: 14px 20px;
+  border: var(--border);
+  border-radius: 22px;
+  background: var(--white);
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 700;
+}
+.keypad-box small {
+  font-size: 1.6rem;
+}
+.keypad-box.right {
+  background: var(--correct-green);
+  color: var(--white);
+  animation: bounce 0.4s;
+}
+.keypad-box.reveal {
+  background: #d9f2e4;
+  border-color: var(--correct-green);
+}
+.keypad-placeholder {
+  color: #c9cde0;
+}
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 10px;
+  padding: 14px;
+  border-radius: 24px;
+  background: var(--horn-orange);
+}
+.keypad button {
+  height: 64px;
+  border: none;
+  border-radius: 16px;
+  background: var(--white);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+.keypad button:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+.keypad .ok {
+  background: var(--correct-green);
+  color: var(--white);
+}
+.keypad .del {
+  font-size: 1.4rem;
+}
+
+/* Clock hands */
+.clock-setter {
+  width: min(300px, 70vw);
+  touch-action: none;
+  user-select: none;
+}
+.clock-setter.live {
+  cursor: grab;
+}
+.clock-setter svg {
+  width: 100%;
+  height: auto;
+}
+.clock-setter.good svg circle:first-child {
+  stroke: var(--correct-green);
+}
+.clock-nudges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  justify-content: center;
+}
+.clock-nudges > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.clock-nudges .btn {
+  min-width: 56px;
+  padding: 8px 12px;
+}
+.nudge-label {
+  font-weight: 700;
+}
+.nudge-label.hour {
+  color: var(--horn-orange);
+}
+.nudge-label.minute {
+  color: var(--monty-blue);
+}
+
+/* Shade */
+.shade-wrap {
+  width: min(480px, 90%);
+}
+.shade-wrap svg {
+  width: 100%;
+  height: auto;
+}
+.fraction-shape.circle.shade {
+  max-width: 260px;
+  display: block;
+  margin: 0 auto;
+}
+.shade-part {
+  cursor: pointer;
+}
+.shade-part:focus-visible {
+  outline: 4px solid var(--monty-blue);
+}
+.shade-count {
+  margin: 0;
+  font-weight: 700;
+}

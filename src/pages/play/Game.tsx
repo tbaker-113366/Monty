@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Monty, type Expression } from '../../components/Monty';
 import { BulbIcon, HomeIcon, SpeakerIcon, StarIcon } from '../../components/icons';
 import { VisualModel } from '../../components/Visuals';
+import { Activity } from '../../components/Activities';
 import type { Question, WorldId } from '../../lib/content/types';
 import { worldById } from '../../lib/content/worlds';
 import { store } from '../../lib/data';
@@ -215,7 +216,9 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
   };
 
   const answer = async (n: number) => {
-    if (!q || phase !== 'ask' || tried.includes(n) || finish) return;
+    if (!q || phase !== 'ask' || finish) return;
+    // A tile can only be tried once; the hands-on kinds can be checked again after fixing.
+    if (!q.interaction && tried.includes(n)) return;
     const s = g.current;
     const correct = n === q.answer;
     setChosen(n);
@@ -306,6 +309,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
   const { index, total } = pos;
   // 0 = the question's picture, 1–2 = after each hint, 3 = the walkthrough.
   const visualStep = phase === 'walkthrough' && !warmup ? 3 : phase === 'right' ? Math.min(hintsUsed, 2) : hintsUsed;
+  const visual = q ? (visualStep === 0 ? q.visual : q.hintVisuals[visualStep - 1]) : null;
   const title = warmup ? 'Warm-up game' : worldById(worldId as WorldId).name;
 
   return (
@@ -364,9 +368,14 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
                 <SpeakerIcon />
               </button>
             </div>
-            <div className="q-visual">
-              <VisualModel key={`${q.id}-${visualStep}`} visual={visualStep === 0 ? q.visual : q.hintVisuals[visualStep - 1]} choices={q.choices} />
-            </div>
+            {visual && (visual.kind !== 'none' || visual.caption) && (
+              <div className="q-visual">
+                <VisualModel key={`${q.id}-${visualStep}`} visual={visual} choices={q.choices} />
+              </div>
+            )}
+            {q.interaction ? (
+              <Activity key={q.id} q={q} phase={phase} onSubmit={answer} />
+            ) : (
             <div className="answers">
               {q.choices.map((c) => {
                 const cls =
@@ -390,6 +399,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
                 );
               })}
             </div>
+            )}
             <div className="q-actions">
               {phase === 'right' && earned > 0 && (
                 <div className="star-burst" aria-label={`${earned} stars`}>

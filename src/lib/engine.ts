@@ -39,8 +39,12 @@ export function pickTemplate(skillId: string, mastery: number, rng: Rng = Math.r
   const options = templatesForSkill(skillId).sort((a, b) => a.difficulty - b.difficulty);
   if (options.length === 0) throw new Error(`No templates for skill ${skillId}`);
   if (options.length === 1) return options[0];
-  const index = mastery < 40 ? 0 : mastery < 70 ? Math.floor(rng() * options.length) : options.length - 1;
-  return options[index];
+  // New skill: the easiest kind; getting there: any; nearly mastered: the hardest. Ties are picked
+  // at random, so a session mixes tiles, keypads, sorting, matching and the rest.
+  const lo = options[0].difficulty;
+  const hi = options[options.length - 1].difficulty;
+  const pool = mastery < 40 ? options.filter((t) => t.difficulty === lo) : mastery < 70 ? options : options.filter((t) => t.difficulty === hi);
+  return pool[Math.floor(rng() * pool.length)];
 }
 
 export const templateById = (id: string) => TEMPLATES.find((t) => t.id === id);

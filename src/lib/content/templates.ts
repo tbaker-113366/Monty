@@ -1,5 +1,6 @@
 import { buildChoices, randInt, reverseDigits } from './choices';
 import { MORE_TEMPLATES } from './moreTemplates';
+import { ACTIVITY_TEMPLATES } from './activityTemplates';
 import type { QuestionTemplate } from './types';
 import { fadeFirst, fillEmpties, frame, frames, numberCounters, startCountingEmpties } from './visualBuilders';
 
@@ -483,6 +484,6 @@ export const TEMPLATES: QuestionTemplate[] = [
   },
 ];
 
-TEMPLATES.push(...MORE_TEMPLATES);
+TEMPLATES.push(...MORE_TEMPLATES, ...ACTIVITY_TEMPLATES);
 
 export const templatesForSkill = (skillId: string) => TEMPLATES.filter((t) => t.skillId === skillId);

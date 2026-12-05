@@ -126,6 +126,56 @@ export type Visual = (
   caption?: string;
 };
 
+/** A small card a child can move or tap: a word or number, or a little picture. */
+export interface Card {
+  label?: string;
+  visual?: Visual;
+}
+
+/**
+ * How the child answers. Without one, they tap one of four answer tiles.
+ * The sorting, ordering and matching kinds are marked as a score:
+ * answer = total × 100 + total, and what the child gave = right × 100 + total.
+ */
+export type Interaction =
+  | {
+      /** Type the number on a keypad. The four `choices` still name likely mistakes. */
+      kind: 'keypad';
+      /** Shown after the box, e.g. "p". */
+      unit?: string;
+    }
+  | {
+      /** Put each card in one of two boxes, e.g. odd and even. */
+      kind: 'sort';
+      bins: [string, string];
+      items: (Card & { bin: 0 | 1 })[];
+      mistake: MistakeTag;
+    }
+  | {
+      /** Put the cards in order, smallest first (or largest first). */
+      kind: 'order';
+      items: (Card & { value: number })[];
+      largestFirst?: boolean;
+      mistake: MistakeTag;
+    }
+  | {
+      /** Join each top card to its partner underneath. bottomOrder is how the bottom row is shuffled. */
+      kind: 'match';
+      pairs: [Card, Card][];
+      bottomOrder: number[];
+      mistake: MistakeTag;
+    }
+  | {
+      /** Move the hands to show a time. The answer is a time code. */
+      kind: 'setClock';
+    }
+  | {
+      /** Tap parts of a shape to shade them. The answer is how many to shade. */
+      kind: 'shade';
+      shape: 'bar' | 'circle';
+      parts: number;
+    };
+
 export interface Question {
   /** Unique per generated question. */
   id: string;
@@ -137,6 +187,9 @@ export interface Question {
   /** What Monty says aloud: always a pre-approved line filled with numbers. */
   speech: string;
   visual: Visual;
+  /** How the child answers; four answer tiles when absent. */
+  interaction?: Interaction;
+  /** Answer tiles. Empty for sorting, ordering, matching, clocks and shading. */
   choices: number[];
   answer: number;
   /** How to show the tiles when they aren't plain numbers: pence, a time, a fraction. */
@@ -175,9 +228,10 @@ export type MistakeTag =
 
 /**
  * Tile formats. Times are stored as hour × 100 + minutes (345 is quarter to 4),
- * fractions as numerator × 100 + denominator (304 is three quarters).
+ * fractions as numerator × 100 + denominator (304 is three quarters), scores as
+ * right × 100 + total (305 is 3 of 5 right).
  */
-export type AnswerFormat = 'pence' | 'time' | 'fraction';
+export type AnswerFormat = 'pence' | 'time' | 'fraction' | 'score';
 
 export interface QuestionTemplate {
   id: string;

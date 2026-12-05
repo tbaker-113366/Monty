@@ -2,6 +2,8 @@ import { formatAnswer } from '../lib/content/format';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { VisualModel } from '../components/Visuals';
+import { Activity } from '../components/Activities';
+import type { Question } from '../lib/content/types';
 import { TEMPLATES } from '../lib/content/templates';
 import { skillById, WORLDS } from '../lib/content/worlds';
 import { makeQuestion, mulberry32 } from '../lib/engine';
@@ -51,17 +53,23 @@ export function ContentReview() {
                     <b>{skill.name}</b> · Year {skill.year} · difficulty {t.difficulty} · <code>{t.id}</code>
                   </p>
                   <p className="ref">{skill.curriculumRef}</p>
-                  <p>
-                    Answer tiles:{' '}
+                  {q.interaction && q.interaction.kind !== 'keypad' && (
+                    <p>
+                      How they answer: <b>{INTERACTION_NAMES[q.interaction.kind]}</b> · answer {formatAnswer(q.answer, q.answerFormat)}
+                    </p>
+                  )}
+                  {(!q.interaction || q.interaction.kind === 'keypad') && <p>
+                    {q.interaction ? 'Keypad. Likely answers: ' : 'Answer tiles: '}
                     {q.choices.map((c) => (
                       <span key={c} className={`tile${c === q.answer ? ' right' : ''}`}>
                         {formatAnswer(c, q.answerFormat)}
                         {c !== q.answer && <small>{q.mistakeFor[c]}</small>}
                       </span>
                     ))}
-                  </p>
+                  </p>}
                   <p className={t.approvedBy ? 'ok' : 'draft'}>{t.approvedBy ? `Approved by ${t.approvedBy}` : 'Draft: needs teacher sign-off'}</p>
                 </div>
+                {q.interaction && <TryIt key={q.id} q={q} />}
                 <div className="review-steps">
                   {steps.map((s) => (
                     <div key={s.title} className="review-step">
@@ -81,3 +89,35 @@ export function ContentReview() {
     </main>
   );
 }
+
+/** Play the question for real, as a child would. */
+function TryIt({ q }: { q: Question }) {
+  const [result, setResult] = useState<string | null>(null);
+  const [phase, setPhase] = useState<'ask' | 'right' | 'walkthrough'>('ask');
+  return (
+    <div className="review-try">
+      <h4>Try it</h4>
+      <Activity
+        q={q}
+        phase={phase}
+        onSubmit={(n) => {
+          setResult(n === q.answer ? 'Right!' : `Not yet: ${formatAnswer(n, q.answerFormat)}`);
+          if (n === q.answer) setPhase('right');
+        }}
+      />
+      {result && <p role="status">{result}</p>}
+      <button className="btn btn-soft" onClick={() => setPhase(phase === 'walkthrough' ? 'ask' : 'walkthrough')}>
+        {phase === 'walkthrough' ? 'Hide the answer' : 'Show the answer'}
+      </button>
+    </div>
+  );
+}
+
+const INTERACTION_NAMES = {
+  keypad: 'type it on a keypad',
+  sort: 'sort the cards into two boxes',
+  order: 'put the cards in order',
+  match: 'match the pairs',
+  setClock: 'move the clock hands',
+  shade: 'shade parts of the shape',
+};

@@ -44,6 +44,9 @@ export function fractionWords(code: number) {
   return `${WORDS[n] ?? n} ${n === 1 ? one : many}`;
 }
 
+/** Sorting, ordering and matching are marked as right × 100 + total. */
+export const scoreCode = (right: number, total: number) => right * 100 + total;
+
 /** What an answer tile shows. */
 export function formatAnswer(value: number, format?: AnswerFormat) {
   switch (format) {
@@ -53,6 +56,8 @@ export function formatAnswer(value: number, format?: AnswerFormat) {
       return timeWords(value);
     case 'fraction':
       return fractionText(value);
+    case 'score':
+      return `${Math.floor(value / 100)} of ${value % 100} right`;
     default:
       return String(value);
   }
