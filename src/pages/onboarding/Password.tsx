@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { store } from '../../lib/data';
 import { useFamily } from '../../lib/family';
@@ -64,16 +64,41 @@ export function ForgotPassword() {
   );
 }
 
-/** Step 2: the link from the email lands here, signed in, to set the new password. */
+/** One check per code, shared, so a second render can't use up the code a first one is checking. */
+const resetChecks = new Map<string, Promise<boolean>>();
+
+/**
+ * Step 2: the link from the email lands here to set the new password. The email links straight
+ * here with a one-time code (?token_hash=…), which signs the parent in. Older links arrive
+ * already signed in instead.
+ */
 export function ResetPassword() {
   const { loading, parent, refresh } = useFamily();
   const navigate = useNavigate();
+  const tokenHash = new URLSearchParams(useLocation().search).get('token_hash');
+  const [checking, setChecking] = useState(Boolean(tokenHash));
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (loading) return null;
+  useEffect(() => {
+    if (!tokenHash) return;
+    let live = true;
+    const check = resetChecks.get(tokenHash) ?? store.openResetLink(tokenHash);
+    resetChecks.set(tokenHash, check);
+    void check.then(async () => {
+      await refresh();
+      if (!live) return;
+      setChecking(false);
+      navigate('/app/reset-password', { replace: true }); // the code is used up: take it out of the address
+    });
+    return () => {
+      live = false;
+    };
+  }, [tokenHash, refresh, navigate]);
+
+  if (loading || checking) return null;
 
   if (!parent) {
     return (

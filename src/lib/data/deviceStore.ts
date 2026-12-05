@@ -86,6 +86,10 @@ export class DeviceStore implements DataStore {
     throw new Error("Demo mode can't send emails. To start again, use \"Delete all data\" in the grown-ups area, or clear this browser's site data.");
   }
 
+  async openResetLink() {
+    return false;
+  }
+
   async setNewPassword(password: string) {
     const db = this.read();
     if (!db.account || !db.signedIn) throw new Error('Not signed in');

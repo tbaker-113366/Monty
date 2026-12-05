@@ -105,6 +105,8 @@ export interface DataStore {
   requestPasswordReset(email: string): Promise<void>;
   /** Sets a new password for the signed-in parent (after following the reset link). */
   setNewPassword(password: string): Promise<void>;
+  /** Signs in with the one-time code from a password reset email. Resolves false if it has expired or been used. */
+  openResetLink(tokenHash: string): Promise<boolean>;
   resendConfirmation(email: string): Promise<void>;
   signInWithProvider(provider: 'google' | 'apple'): Promise<void>;
   signOut(): Promise<void>;

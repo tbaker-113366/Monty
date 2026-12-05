@@ -70,6 +70,11 @@ export class SupabaseStore implements DataStore {
     if (error) throw new Error(friendlyAuthError(error));
   }
 
+  async openResetLink(tokenHash: string) {
+    const { error } = await this.db.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' });
+    return !error;
+  }
+
   async setNewPassword(password: string) {
     const { error } = await this.db.auth.updateUser({ password });
     if (error) throw new Error(friendlyAuthError(error));
