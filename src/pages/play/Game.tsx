@@ -22,6 +22,7 @@ import { OUTFITS, STICKERS, celebrationOf, newRewards, type OutfitId, type Rewar
 import { Sticker } from '../../components/Sticker';
 import { formatAnswer } from '../../lib/content/format';
 import { useChild } from '../../lib/useChild';
+import { useJoke } from '../../lib/voice/jokes';
 import { line } from '../../lib/voice/lines';
 import { chime, danceTune } from '../../lib/voice/sounds';
 import { say, stop } from '../../lib/voice/voice';
@@ -79,6 +80,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
   const [isFollowUp, setIsFollowUp] = useState(false);
   const [won, setWon] = useState<Reward[]>([]);
   const [dancing, setDancing] = useState(false);
+  const jokeNow = useJoke();
 
   const speak = useCallback((t: string) => {
     setText(t);
@@ -281,12 +283,18 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
     return (
       <main className="play">
         <div className="finish">
-          <Monty className="monty" colour={child.avatar} outfit={child.outfit} expression={face} title="" />
+          <Monty className="monty" colour={child.avatar} outfit={child.outfit} expression={jokeNow.laughing ? 'cheering' : face} title="" />
           <h1>{finish === 'break' ? 'Time for a break!' : warmup ? 'You did it!' : 'Brilliant playing!'}</h1>
           <div className="big-stars">
             <StarIcon size={52} /> {stars}
           </div>
-          <p className="lead">{text}</p>
+          {jokeNow.text ? (
+            <p className="lead joke">
+              {jokeNow.text.q} {jokeNow.text.a && <strong>{jokeNow.text.a}</strong>}
+            </p>
+          ) : (
+            <p className="lead">{text}</p>
+          )}
           {won.map((r) =>
             r.type === 'sticker' ? (
               <div key={r.id} className="reveal">
@@ -299,6 +307,9 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
               </div>
             ),
           )}
+          <button className="btn btn-soft" style={{ minWidth: 260 }} onClick={jokeNow.tell}>
+            😂 Tell me a joke
+          </button>
           <button className="btn btn-primary" style={{ minWidth: 260 }} onClick={() => navigate(`/app/play/${child.id}`)}>
             Back to the map
           </button>

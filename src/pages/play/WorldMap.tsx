@@ -10,6 +10,7 @@ import { localDate } from '../../lib/data/util';
 import { isWorldUnlocked, suggestedWorld, worldStars } from '../../lib/engine';
 import { useChild } from '../../lib/useChild';
 import { line } from '../../lib/voice/lines';
+import { useJoke } from '../../lib/voice/jokes';
 import { danceTune } from '../../lib/voice/sounds';
 import { say } from '../../lib/voice/voice';
 import '../../components/ui.css';
@@ -32,6 +33,7 @@ export function WorldMap() {
   const { child, progress, loading } = useChild(childId);
   const [selected, setSelected] = useState<WorldId | null>(null);
   const [fresh, setFresh] = useState<WorldId | null>(null);
+  const joke = useJoke();
   const greeted = useRef(false);
 
   const mastery = progress?.mastery ?? {};
@@ -85,6 +87,7 @@ export function WorldMap() {
       return say(before ? line('lockedAfter', { world: worldById(before).name }) : line('locked'));
     }
     setSelected(id);
+    joke.clear();
     say(line('mapSuggest', { world: worldById(id).name }));
   };
 
@@ -116,6 +119,25 @@ export function WorldMap() {
         <Link to="/app/parent" className="icon-btn" aria-label="Grown-ups: enter your PIN">
           <LockIcon />
         </Link>
+      </div>
+
+      <div className="map-talk">
+        <div className="map-talk-text" aria-live="polite">
+          {joke.text ? (
+            <span className="joke">
+              {joke.text.q}
+              {joke.text.a && <strong>{joke.text.a}</strong>}
+            </span>
+          ) : (
+            <span>{fresh && target === fresh ? line('unlocked', { world: worldById(fresh).name }, () => 0) : bubbleText}</span>
+          )}
+        </div>
+        <button className="btn btn-primary" onClick={play}>
+          <PlayIcon /> {placed ? 'Play' : "Let's go"}
+        </button>
+        <button className="btn btn-soft joke-btn" onClick={joke.tell}>
+          😂 Tell me a joke
+        </button>
       </div>
 
       <div className="map-scroll">
@@ -188,13 +210,8 @@ export function WorldMap() {
           })}
 
           <div className="map-monty" style={{ left: `${mx > 20 ? mx - 12 : mx + 12}%`, top: `${my - 2}%` }}>
-            <Monty colour={child.avatar} outfit={child.outfit} expression="happy" size={130} title="" />
-          </div>
-
-          <div className="bubble" style={{ left: '33%', top: '2%' }}>
-            <span>{fresh && target === fresh ? line('unlocked', { world: worldById(fresh).name }, () => 0) : bubbleText}</span>
-            <button className="btn btn-primary" onClick={play}>
-              <PlayIcon /> {placed ? 'Play' : "Let's go"}
+            <button className="monty-tap" aria-label="Tell me a joke" onClick={joke.tell}>
+              <Monty colour={child.avatar} outfit={child.outfit} expression={joke.laughing ? 'cheering' : 'happy'} size={130} title="" />
             </button>
           </div>
         </div>

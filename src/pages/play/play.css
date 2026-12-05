@@ -186,20 +186,6 @@
   transform: translate(-50%, -100%);
   pointer-events: none;
 }
-.bubble {
-  position: absolute;
-  z-index: 2;
-  width: 290px;
-  padding: 20px 22px;
-  border-radius: 26px;
-  border: var(--border);
-  background: var(--white);
-  font-weight: 800;
-  font-size: 1.15rem;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
 
 /* Question screen */
 .game-top {
@@ -822,4 +808,35 @@
   font-size: 0.9rem;
   transform: rotate(8deg);
   animation: bounce 0.6s 3;
+}
+
+/* Monty's jokes */
+.monty-tap {
+  pointer-events: auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.joke strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--monty-blue-dark);
+  animation: bounce 0.5s;
+}
+.map-talk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 12px;
+  padding: 14px 18px;
+  border: var(--border);
+  border-radius: 26px;
+  background: var(--white);
+}
+.map-talk-text {
+  flex: 1 1 280px;
+  font-weight: 800;
+  font-size: 1.15rem;
 }
