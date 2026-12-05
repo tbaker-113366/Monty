@@ -1,7 +1,7 @@
 // Shared by the app and the `voice` function: what a line sent to ElevenLabs may contain.
 
-/** Monty's lines once maths symbols are words: letters, digits and everyday punctuation. */
-export const VOICE_ALLOWED = /^[A-Za-z0-9 .,!?'’:;£-]+$/;
+/** Monty's lines once maths symbols are words: letters (any language, for names), digits, everyday punctuation. */
+export const VOICE_ALLOWED = /^[\p{L}\p{M}0-9 .,!?'’:;£-]+$/u;
 export const VOICE_MAX_CHARS = 200;
 
 /** One clip per sentence, so common sentences ("Brilliant!") are made once and reused everywhere. */
@@ -14,14 +14,5 @@ export function voiceSentences(text: string): string[] {
     .filter(Boolean);
 }
 
-/** Takes children's names out of a line before it leaves the device ("Hi Sam! Ready?" → "Hi! Ready?"). */
-export function withoutNames(text: string, names: string[]): string {
-  let out = text;
-  for (const name of names) {
-    if (!name.trim()) continue;
-    const esc = name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    out = out.replace(new RegExp(`,?\\s*${esc}(?=[\\s.,!?]|$)`, 'g'), '');
-  }
-  out = out.replace(/\s+([.,!?])/g, '$1').replace(/\s+/g, ' ').replace(/^[\s,]+/, '').trim();
-  return out.charAt(0).toUpperCase() + out.slice(1);
-}
+/** A sentence with a child's name in it is stored privately for that family, not in the shared cache. */
+export const hasName = (sentence: string, names: string[]) => names.some((n) => n.trim() && sentence.includes(n.trim()));

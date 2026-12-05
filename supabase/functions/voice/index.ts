@@ -1,7 +1,9 @@
 // Monty's voice from ElevenLabs. The app sends one sentence of Monty's fixed, pre-written lines
-// (never anything a child typed, and never the child's name: the app takes it out first).
-// Each sentence is turned into audio once, saved in the public `voice` storage bucket, and
-// reused by every family after that, so most lines cost nothing after the first time.
+// (never anything a child typed). Each sentence is turned into audio once and saved:
+// - most sentences go in the public `voice` bucket and are reused by every family;
+// - a sentence with a child's nickname ("named") goes in the private `voice-private` bucket,
+//   in that parent's folder, and is played through a link that expires after an hour.
+// { forget: true } deletes the parent's named clips (used by "Delete all data").
 //
 // Secrets: ELEVENLABS_API_KEY. Optional: ELEVENLABS_VOICES to swap the voices, as JSON like
 // {"girl":"<voice id>","boy":"<voice id>"}; ELEVENLABS_MODEL (default eleven_multilingual_v2);
@@ -31,21 +33,38 @@ Deno.serve(async (req) => {
     const parentId = await callerId(req);
     if (!parentId) return json({ error: 'Sign in first' }, 401);
 
-    const { text: raw, voice } = await req.json();
+    const { text: raw, voice, named, forget } = await req.json();
+    const db = admin();
+
+    if (forget === true) {
+      const store = db.storage.from('voice-private');
+      for (;;) {
+        const { data: files } = await store.list(parentId, { limit: 100 });
+        if (!files?.length) break;
+        const { error } = await store.remove(files.map((f) => `${parentId}/${f.name}`));
+        if (error) throw error;
+      }
+      return json({ ok: true });
+    }
+
     const text = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
     if (!text || text.length > VOICE_MAX_CHARS || !VOICE_ALLOWED.test(text)) return json({ error: 'Not a Monty line' }, 400);
 
     const voiceId = voiceIdFor(voice);
     const model = Deno.env.get('ELEVENLABS_MODEL') || 'eleven_multilingual_v2';
     const key = await sha256(`${VERSION}|${voiceId}|${model}|${text}`);
-    const path = `${key.slice(0, 2)}/${key}.mp3`;
-
-    const db = admin();
-    const bucket = db.storage.from('voice');
-    const url = bucket.getPublicUrl(path).data.publicUrl;
+    const isNamed = named === true;
+    const path = isNamed ? `${parentId}/${key}.mp3` : `${key.slice(0, 2)}/${key}.mp3`;
+    const bucket = db.storage.from(isNamed ? 'voice-private' : 'voice');
+    const link = async () => {
+      if (!isNamed) return bucket.getPublicUrl(path).data.publicUrl;
+      const { data, error } = await bucket.createSignedUrl(path, 3600);
+      if (error) throw error;
+      return data.signedUrl;
+    };
 
     const { data: cached } = await bucket.exists(path);
-    if (cached) return json({ url });
+    if (cached) return json({ url: await link() });
 
     // A new clip costs ElevenLabs characters, so cap new clips per family per day.
     const limit = Number(Deno.env.get('VOICE_DAILY_LIMIT') ?? 400);
@@ -72,7 +91,7 @@ Deno.serve(async (req) => {
     const audio = new Uint8Array(await res.arrayBuffer());
     const { error: uploadError } = await bucket.upload(path, audio, { contentType: 'audio/mpeg', cacheControl: '31536000', upsert: true });
     if (uploadError) throw uploadError;
-    return json({ url });
+    return json({ url: await link() });
   } catch (e) {
     console.error(e);
     return json({ url: null }, 500);

@@ -276,7 +276,7 @@ function ChildStep({ onBack, onDone }: StepProps) {
             </div>
             <div>
               <span className="field-label">Is their Monty a girl or a boy?</span>
-              <VoicePicker value={voice} onChange={setVoice} colour={avatar} />
+              <VoicePicker value={voice} onChange={setVoice} colour={avatar} nickname={nickname} />
               <p className="fineprint" style={{ textAlign: 'left', marginTop: 6 }}>
                 Tap one to hear it. They can change it later in their sticker book.
               </p>

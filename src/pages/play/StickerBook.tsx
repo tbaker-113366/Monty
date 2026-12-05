@@ -88,6 +88,7 @@ export function StickerBook() {
         <VoicePicker
           value={child.voice}
           colour={child.avatar}
+          nickname={child.nickname}
           onChange={async (v) => {
             await store.setChildVoice(child.id, v);
             await refresh();

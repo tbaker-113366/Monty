@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { voiceSentences, withoutNames, VOICE_ALLOWED, VOICE_MAX_CHARS } from '../../../supabase/functions/_shared/voiceText.ts';
+import { hasName, voiceSentences, VOICE_ALLOWED, VOICE_MAX_CHARS } from '../../../supabase/functions/_shared/voiceText.ts';
 import { TEMPLATES } from '../content/templates';
 import { STICKERS } from '../rewards';
 import { makeQuestion, mulberry32 } from '../engine';
 import { LINES } from './lines';
 import { speakable } from './voice';
-import { VOICE_SAMPLE } from './voices';
+import { VOICES, voiceSample } from './voices';
 
 /** Everything Monty can say, as sentences ready for ElevenLabs. */
 function sentencesOf(text: string) {
-  return voiceSentences(speakable(withoutNames(text, ['Sam'])));
+  return voiceSentences(speakable(text));
 }
 
 describe('ElevenLabs lines', () => {
@@ -27,16 +27,24 @@ describe('ElevenLabs lines', () => {
   });
 
   it('every fixed line, sticker name and the voice sample pass too', () => {
-    const texts = [...Object.values(LINES).flat().map((l) => l.replace('{name}', 'Sam').replace('{stars}', '3').replace('{world}', 'Clock Island')), ...STICKERS.map((s) => s.name), VOICE_SAMPLE];
+    const texts = [...Object.values(LINES).flat().map((l) => l.replace('{name}', 'Sam').replace('{stars}', '3').replace('{world}', 'Clock Island')), ...STICKERS.map((s) => s.name), ...VOICES.map((v) => voiceSample(v.id, 'Zoë-Mae')), ...VOICES.map((v) => voiceSample(v.id, ''))];
     const bad = texts.flatMap(sentencesOf).filter((s) => s.length > VOICE_MAX_CHARS || !VOICE_ALLOWED.test(s));
     expect(bad).toEqual([]);
   });
 
-  it('takes children’s names out before anything is sent', () => {
-    expect(withoutNames('Hi Sam! Ready to play?', ['Sam'])).toBe('Hi! Ready to play?');
-    expect(withoutNames('You earned 3 stars today! Amazing work, Sam.', ['Sam'])).toBe('You earned 3 stars today! Amazing work.');
-    expect(withoutNames("Hi Zoë-Mae! I'm Monty.", ['Zoë-Mae'])).toBe("Hi! I'm Monty.");
-    expect(withoutNames('Sam, have another go.', ['Sam'])).toBe('Have another go.');
+  it('marks only sentences with a nickname as private', () => {
+    const [hi, rest] = voiceSentences("Hey Boris! I'm Monty. Let's get counting!").reduce<[string[], string[]]>(
+      ([n, o], x) => (hasName(x, ['Boris']) ? [[...n, x], o] : [n, [...o, x]]),
+      [[], []],
+    );
+    expect(hi).toEqual(['Hey Boris!']);
+    expect(rest).toEqual(["I'm Monty.", "Let's get counting!"]);
+  });
+
+  it('previews say the nickname, or a friendly word before one is typed', () => {
+    expect(voiceSample('boy', 'Boris')).toBe("Hey Boris! I'm Monty. Let's get counting!");
+    expect(voiceSample('girl', ' Ava ')).toBe("Hey Ava! It's lovely to meet you. I'm Monty and I love maths!");
+    expect(voiceSample('boy', '')).toBe("Hey dude! I'm Monty. Let's get counting!");
   });
 
   it('splits into sentences so common ones are shared', () => {

@@ -17,6 +17,6 @@ const online = url && key ? new SupabaseStore(url, key) : null;
 export const store: DataStore = online ?? new DeviceStore();
 
 // ElevenLabs clips need the online account (the `voice` function). Demo mode uses the device voice.
-if (online) setClipSource((sentence, voice) => online.voiceClip(sentence, voice));
+if (online) setClipSource((sentence, voice, named) => online.voiceClip(sentence, voice, named));
 
 export * from './types';

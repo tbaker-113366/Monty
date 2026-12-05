@@ -278,8 +278,8 @@ export class SupabaseStore implements DataStore {
   }
 
   /** A saved ElevenLabs clip for one sentence (made on first use by the `voice` function). */
-  async voiceClip(sentence: string, voice: VoiceId): Promise<string | null> {
-    const { data, error } = await this.db.functions.invoke('voice', { body: { text: sentence, voice } });
+  async voiceClip(sentence: string, voice: VoiceId, named: boolean): Promise<string | null> {
+    const { data, error } = await this.db.functions.invoke('voice', { body: { text: sentence, voice, named } });
     if (error) throw error;
     return (data as { url: string | null }).url;
   }
@@ -312,6 +312,8 @@ export class SupabaseStore implements DataStore {
     const id = await this.userId();
     const { error } = await this.db.from('children').delete().eq('parent_id', id);
     if (error) throw error;
+    // And the clips of Monty saying the children's names.
+    await this.db.functions.invoke('voice', { body: { forget: true } }).catch(() => {});
   }
 }
 

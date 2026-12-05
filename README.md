@@ -15,7 +15,7 @@ Phase 4 added:
 - **Go/no-go numbers** as database views (see below): GO when at least 50% of families play 4+ days a week and at least 20% say they'd pay.
 - **Cancelled plans.** When a subscription is cancelled, Monty has a rest: the child sees a friendly screen and the parent can restart the plan (no second free trial).
 - **PostHog analytics, parent journey only** (off until you add a key; see below). No cookies, no SDK, nothing from the child's screens.
-- **Monty's voice from ElevenLabs.** Each child picks a girl Monty (Rachel's voice) or a boy Monty (Tom's voice) when they're added, and can change it in their sticker book. Without ElevenLabs set up, the device's own voice is used.
+- **Monty's voice from ElevenLabs.** Each child picks a girl Monty (Rachel's voice) or a boy Monty (Tom's voice) when they're added, with a preview that says hello by name ("Hey Boris! I'm Monty. Let's get counting!"), and can change it in their sticker book. Without ElevenLabs set up, the device's own voice is used.
 - **Signing out and back in.** "Forgot your password?" emails a reset link; every setup step shows who's signed in with a Sign out link; clearer sign-in errors, with "Send the link again" for unconfirmed emails.
 - **Download all data** in the parent settings: everything we hold for the family as a JSON file.
 - The app's screens now load on demand, so the marketing site loads faster.
@@ -142,7 +142,7 @@ To change a pilot code, set `PILOT_CODE` again. Families who already joined stay
 
 ### Monty's voice (ElevenLabs)
 
-1. In the SQL editor, run `supabase/migrations/0004_voice.sql`. It adds each child's voice choice, a public `voice` storage bucket for the audio clips, and a daily cap.
+1. In the SQL editor, run `supabase/migrations/0004_voice.sql`, then `0005_voice_names.sql`. They add each child's voice choice, a public `voice` bucket for shared clips, a private `voice-private` bucket for clips with a child's nickname, and a daily cap.
 2. Set your ElevenLabs API key and deploy the function:
 
    ```bash
@@ -150,7 +150,7 @@ To change a pilot code, set `PILOT_CODE` again. Families who already joined stay
    npx supabase functions deploy voice
    ```
 
-How it works: the app sends Monty's fixed lines one sentence at a time, with maths symbols turned into words and children's names taken out ("Hi Sam! Ready to play?" is said as "Hi! Ready to play?"). The `voice` function makes each sentence into an MP3 once, saves it in the bucket, and every family reuses it after that, so ElevenLabs is only paid for the first time a sentence is ever said. If a clip takes longer than 2.5 seconds or fails, the device's voice says the line instead.
+How it works: the app sends Monty's fixed lines one sentence at a time, with maths symbols turned into words. The `voice` function makes each sentence into an MP3 once and saves it. Sentences without a name ("Ready to play?") go in the public bucket and every family reuses them, so ElevenLabs is only paid the first time a sentence is ever said. Sentences with a child's nickname ("Hi Sam!") are kept in the private bucket in that parent's folder, played through links that expire after an hour, and deleted by "Delete all data". If a clip takes longer than 2.5 seconds or fails, the device's voice says the line instead.
 
 - Voices: girl = Rachel (`TYKLc7ViOIGE13dSZYlK`), boy = Tom (`DYkrAHD8iwork3YSUBbs`). To change them without a release: `npx supabase secrets set ELEVENLABS_VOICES='{"girl":"<id>","boy":"<id>"}'`.
 - Model: `eleven_multilingual_v2` by default; set `ELEVENLABS_MODEL` to change it.
