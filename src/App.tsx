@@ -10,6 +10,8 @@ const page = <K extends string>(load: () => Promise<Record<K, React.ComponentTyp
   lazy(() => load().then((m) => ({ default: m[name] })));
 const Setup = page(() => import('./pages/onboarding/Setup'), 'Setup');
 const SignIn = page(() => import('./pages/onboarding/SignIn'), 'SignIn');
+const ForgotPassword = page(() => import('./pages/onboarding/Password'), 'ForgotPassword');
+const ResetPassword = page(() => import('./pages/onboarding/Password'), 'ResetPassword');
 const Welcome = page(() => import('./pages/onboarding/Welcome'), 'Welcome');
 const ParentArea = page(() => import('./pages/parent/ParentArea'), 'ParentArea');
 const Game = page(() => import('./pages/play/Game'), 'Game');
@@ -64,6 +66,8 @@ export default function App() {
           {/* The app */}
           <Route path="/app" element={<AppEntry />} />
           <Route path="/app/signin" element={<SignIn />} />
+          <Route path="/app/forgot-password" element={<ForgotPassword />} />
+          <Route path="/app/reset-password" element={<ResetPassword />} />
           <Route path="/app/setup" element={<Setup />} />
           <Route path="/app/play" element={<Ready><WhoIsPlaying /></Ready>} />
           <Route path="/app/play/:childId" element={<Ready><WorldMap /></Ready>} />

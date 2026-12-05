@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { store } from '../lib/data';
+import { useFamily } from '../lib/family';
 import { BackIcon, DeleteKeyIcon } from './icons';
 import './ui.css';
 
@@ -16,7 +18,23 @@ export function SetupHeader({ step, total = 5, onBack }: { step: number; total?:
       <span className="setup-count">
         {step} of {total}
       </span>
+      {step > 1 && <SignedInAs />}
     </div>
+  );
+}
+
+/** So a parent part-way through setup can always sign out or switch account. */
+function SignedInAs() {
+  const { parent } = useFamily();
+  const navigate = useNavigate();
+  if (!parent) return null;
+  return (
+    <p className="signed-in-as">
+      Signed in as {parent.email} ·{' '}
+      <button className="link-btn" onClick={() => store.signOut().then(() => navigate('/app'))}>
+        Sign out
+      </button>
+    </p>
   );
 }
 

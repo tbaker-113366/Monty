@@ -51,14 +51,33 @@ export class SupabaseStore implements DataStore {
   }
 
   async signUp(email: string, password: string) {
-    const { data, error } = await this.db.auth.signUp({ email, password });
-    if (error) throw error;
-    if (!data.session) throw new Error('Check your email to confirm your account, then sign in.');
+    const { data, error } = await this.db.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: `${window.location.origin}/app/setup` },
+    });
+    if (error) throw new Error(friendlyAuthError(error));
+    return data.session ? ('signed-in' as const) : ('confirm-email' as const);
   }
 
   async signIn(email: string, password: string) {
     const { error } = await this.db.auth.signInWithPassword({ email, password });
-    if (error) throw error;
+    if (error) throw new Error(friendlyAuthError(error));
+  }
+
+  async requestPasswordReset(email: string) {
+    const { error } = await this.db.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/app/reset-password` });
+    if (error) throw new Error(friendlyAuthError(error));
+  }
+
+  async setNewPassword(password: string) {
+    const { error } = await this.db.auth.updateUser({ password });
+    if (error) throw new Error(friendlyAuthError(error));
+  }
+
+  async resendConfirmation(email: string) {
+    const { error } = await this.db.auth.resend({ type: 'signup', email, options: { emailRedirectTo: `${window.location.origin}/app/setup` } });
+    if (error) throw new Error(friendlyAuthError(error));
   }
 
   async signInWithProvider(provider: 'google' | 'apple') {
@@ -294,6 +313,19 @@ export class SupabaseStore implements DataStore {
     const { error } = await this.db.from('children').delete().eq('parent_id', id);
     if (error) throw error;
   }
+}
+
+/** Supabase's sign-in errors, in plain English. */
+function friendlyAuthError(e: { message: string; code?: string; status?: number }): string {
+  const code = e.code ?? '';
+  const msg = e.message.toLowerCase();
+  if (code === 'invalid_credentials' || msg.includes('invalid login')) return "That email and password don't match.";
+  if (code === 'email_not_confirmed' || msg.includes('not confirmed')) return 'EMAIL_NOT_CONFIRMED';
+  if (code === 'user_already_exists' || msg.includes('already registered')) return 'There is already an account with this email. Sign in instead.';
+  if (code === 'weak_password' || msg.includes('password should')) return 'Choose a longer password: at least 8 characters.';
+  if (code === 'same_password') return "That's your current password. Choose a new one.";
+  if (code === 'over_email_send_rate_limit' || e.status === 429) return 'Too many emails just now. Please wait a few minutes and try again.';
+  return e.message;
 }
 
 function toChild(row: Record<string, unknown>): Child {

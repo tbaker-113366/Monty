@@ -10,7 +10,7 @@ import { hashPin } from '../../lib/data/util';
 import { track, trackOnce } from '../../lib/analytics';
 import { useFamily } from '../../lib/family';
 import { DEFAULT_VOICE, type VoiceId } from '../../lib/voice/voices';
-import { ProviderButtons } from './SignIn';
+import { ConfirmEmailNote, ProviderButtons } from './SignIn';
 
 type Step = 1 | 2 | 3 | 4 | 5;
 
@@ -57,6 +57,7 @@ function AccountStep({ onBack, onDone }: StepProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -64,8 +65,9 @@ function AccountStep({ onBack, onDone }: StepProps) {
     setBusy(true);
     setError(null);
     try {
-      await store.signUp(email.trim(), password);
+      const result = await store.signUp(email.trim(), password);
       track('signup_completed'); // still the anonymous visit id, so it joins up with the website pageviews
+      if (result === 'confirm-email') return setConfirming(true);
       await refresh();
       onDone();
     } catch (err) {
@@ -74,6 +76,24 @@ function AccountStep({ onBack, onDone }: StepProps) {
       setBusy(false);
     }
   };
+
+  if (confirming) {
+    return (
+      <main className="setup">
+        <SetupHeader step={1} onBack={() => setConfirming(false)} />
+        <h1>Check your email</h1>
+        <p className="lead">
+          We've sent a link to <strong>{email.trim()}</strong>. Tap it to confirm your account and you'll come straight back here to carry on.
+        </p>
+        <ConfirmEmailNote email={email.trim()} />
+        <div className="setup-foot" style={{ marginTop: 'auto' }}>
+          <Link to="/app/signin" className="btn btn-outline btn-block">
+            I've confirmed: sign in
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   if (parent) {
     return (

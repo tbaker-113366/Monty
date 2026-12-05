@@ -80,7 +80,23 @@ export class DeviceStore implements DataStore {
       d.signedIn = true;
     });
     this.emit();
+    return 'signed-in' as const;
   }
+
+  async requestPasswordReset(): Promise<void> {
+    throw new Error("Demo mode can't send emails. To start again, use \"Delete all data\" in the grown-ups area, or clear this browser's site data.");
+  }
+
+  async setNewPassword(password: string) {
+    const db = this.read();
+    if (!db.account || !db.signedIn) throw new Error('Not signed in');
+    const passwordHash = await sha256(`${db.account.parent.email}:${password}`);
+    this.write((d) => {
+      if (d.account) d.account.passwordHash = passwordHash;
+    });
+  }
+
+  async resendConfirmation(): Promise<void> {}
 
   async signIn(email: string, password: string) {
     const db = this.read();

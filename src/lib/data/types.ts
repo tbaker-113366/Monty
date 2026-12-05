@@ -102,8 +102,14 @@ export interface DataStore {
   readonly mode: 'supabase' | 'device';
   currentParent(): Promise<Parent | null>;
   onAuthChange(cb: () => void): () => void;
-  signUp(email: string, password: string): Promise<void>;
+  /** 'confirm-email' when the account needs its email confirmed before signing in. */
+  signUp(email: string, password: string): Promise<'signed-in' | 'confirm-email'>;
   signIn(email: string, password: string): Promise<void>;
+  /** Emails a link to choose a new password. */
+  requestPasswordReset(email: string): Promise<void>;
+  /** Sets a new password for the signed-in parent (after following the reset link). */
+  setNewPassword(password: string): Promise<void>;
+  resendConfirmation(email: string): Promise<void>;
   signInWithProvider(provider: 'google' | 'apple'): Promise<void>;
   signOut(): Promise<void>;
   updateParent(patch: Partial<Pick<Parent, 'consentGivenAt' | 'pinHash' | 'plan' | 'trialStartedAt' | 'subscriptionStatus' | 'reportEmails'>>): Promise<void>;

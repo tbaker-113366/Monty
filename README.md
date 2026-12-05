@@ -16,6 +16,7 @@ Phase 4 added:
 - **Cancelled plans.** When a subscription is cancelled, Monty has a rest: the child sees a friendly screen and the parent can restart the plan (no second free trial).
 - **PostHog analytics, parent journey only** (off until you add a key; see below). No cookies, no SDK, nothing from the child's screens.
 - **Monty's voice from ElevenLabs.** Each child picks a girl Monty (Rachel's voice) or a boy Monty (Tom's voice) when they're added, and can change it in their sticker book. Without ElevenLabs set up, the device's own voice is used.
+- **Signing out and back in.** "Forgot your password?" emails a reset link; every setup step shows who's signed in with a Sign out link; clearer sign-in errors, with "Send the link again" for unconfirmed emails.
 - **Download all data** in the parent settings: everything we hold for the family as a JSON file.
 - The app's screens now load on demand, so the marketing site loads faster.
 
@@ -68,7 +69,8 @@ With no `.env`, the app runs in **demo mode**: the parent account and all progre
 2. In the SQL editor, run `supabase/migrations/0001_init.sql`.
 3. Copy `.env.example` to `.env` and fill in the project URL and anon key (Settings → API). On Vercel, the Supabase integration adds these for you; redeploy after adding it.
 4. For Google sign-in, add a Google OAuth client under Authentication → Providers. Apple sign-in needs an Apple Developer account.
-5. Add your site URL plus `/app/setup` to Authentication → URL Configuration → Redirect URLs.
+5. In Authentication → URL Configuration, set the Site URL to your site, and add `https://<your-site>/**` to Redirect URLs. That covers the links in sign-up confirmation emails (`/app/setup`), password reset emails (`/app/reset-password`) and Google sign-in.
+6. Supabase's built-in email only sends a few messages an hour. For real families, set up custom SMTP (Authentication → SMTP, e.g. with Resend), or turn off Confirm email while testing.
 
 ## Payments, Sunday emails and the AI summary (Phase 3)
 
