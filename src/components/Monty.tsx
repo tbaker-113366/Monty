@@ -1,7 +1,8 @@
 import type { Avatar } from '../lib/data/types';
 
 export type Expression = 'happy' | 'thinking' | 'cheering' | 'encouraging';
-export type Outfit = 'none' | 'grad-cap' | 'crown';
+import type { OutfitId } from '../lib/rewards';
+export type Outfit = OutfitId;
 
 const BODY: Record<Avatar, { body: string; spot: string }> = {
   blue: { body: '#4b57e3', spot: '#7480ee' },
@@ -85,6 +86,7 @@ export function Monty({ expression = 'happy', colour = 'blue', outfit = 'none', 
       {outfit === 'crown' && (
         <path d="M74 44 L78 20 L90 34 L100 16 L110 34 L122 20 L126 44 Z" fill="#ffd66b" stroke="#f2b33d" strokeWidth="3" strokeLinejoin="round" />
       )}
+      <ShopOutfit outfit={outfit} ink={ink} />
     </svg>
   );
 }
@@ -128,5 +130,89 @@ function Mouth({ expression, ink }: { expression: Expression; ink: string }) {
           <path d="M108 119 L112 128 L115 117 Z" fill="#fff" />
         </g>
       );
+  }
+}
+
+/** Things from Monty's shop (src/lib/rewards.ts). */
+function ShopOutfit({ outfit, ink }: { outfit: Outfit; ink: string }) {
+  switch (outfit) {
+    case 'party-hat':
+      return (
+        <g>
+          <path d="M80 42 L100 0 L120 42 Z" fill="#ff6fa3" stroke={ink} strokeWidth="3" strokeLinejoin="round" />
+          <path d="M90 22 L110 22 M85 32 L115 32" stroke="#ffd66b" strokeWidth="5" />
+          <circle cx="100" cy="2" r="7" fill="#ffd66b" stroke={ink} strokeWidth="2" />
+        </g>
+      );
+    case 'sunglasses':
+      return (
+        <g>
+          <path d="M58 84 H142" stroke={ink} strokeWidth="5" />
+          <rect x="58" y="76" width="38" height="24" rx="10" fill={ink} />
+          <rect x="104" y="76" width="38" height="24" rx="10" fill={ink} />
+          <path d="M66 82 L76 82" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.7" />
+          <path d="M112 82 L122 82" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.7" />
+        </g>
+      );
+    case 'bow-tie':
+      return (
+        <g stroke={ink} strokeWidth="3" strokeLinejoin="round">
+          <path d="M100 130 L74 118 L74 144 Z" fill="#e4536f" />
+          <path d="M100 130 L126 118 L126 144 Z" fill="#e4536f" />
+          <circle cx="100" cy="130" r="7" fill="#ff8aa5" />
+        </g>
+      );
+    case 'flower-crown':
+      return (
+        <g>
+          <path d="M64 46 Q100 30 136 46" stroke="#2bb673" strokeWidth="5" fill="none" />
+          {[
+            [68, 44, '#ff6fa3'],
+            [86, 36, '#ffd66b'],
+            [104, 34, '#9b7bff'],
+            [122, 38, '#ff8a3d'],
+            [136, 46, '#ff6fa3'],
+          ].map(([x, y, c]) => (
+            <g key={String(x)}>
+              <circle cx={Number(x)} cy={Number(y)} r="8" fill={String(c)} />
+              <circle cx={Number(x)} cy={Number(y)} r="3" fill="#fff6c2" />
+            </g>
+          ))}
+        </g>
+      );
+    case 'pirate-hat':
+      return (
+        <g>
+          <path d="M46 46 Q100 -6 154 46 Q100 34 46 46 Z" fill={ink} />
+          <circle cx="100" cy="24" r="7" fill="#fff" />
+          <path d="M94 32 L106 38 M106 32 L94 38" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+        </g>
+      );
+    case 'headphones':
+      return (
+        <g>
+          <path d="M44 92 C44 26 156 26 156 92" stroke={ink} strokeWidth="8" fill="none" />
+          <rect x="34" y="80" width="20" height="34" rx="9" fill="#4fc2aa" stroke={ink} strokeWidth="3" />
+          <rect x="146" y="80" width="20" height="34" rx="9" fill="#4fc2aa" stroke={ink} strokeWidth="3" />
+        </g>
+      );
+    case 'wizard-hat':
+      return (
+        <g>
+          <path d="M70 44 L106 -4 L130 44 Z" fill="#5b3fb0" stroke={ink} strokeWidth="3" strokeLinejoin="round" />
+          <ellipse cx="100" cy="44" rx="40" ry="8" fill="#5b3fb0" stroke={ink} strokeWidth="3" />
+          <path d="M100 20 l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z" fill="#ffd66b" />
+        </g>
+      );
+    case 'top-hat':
+      return (
+        <g>
+          <ellipse cx="100" cy="44" rx="36" ry="7" fill={ink} />
+          <rect x="78" y="4" width="44" height="40" rx="4" fill={ink} />
+          <rect x="78" y="30" width="44" height="7" fill="#e4536f" />
+        </g>
+      );
+    default:
+      return null;
   }
 }

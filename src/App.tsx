@@ -17,6 +17,7 @@ const Welcome = page(() => import('./pages/onboarding/Welcome'), 'Welcome');
 const ParentArea = page(() => import('./pages/parent/ParentArea'), 'ParentArea');
 const Game = page(() => import('./pages/play/Game'), 'Game');
 const WhoIsPlaying = page(() => import('./pages/play/WhoIsPlaying'), 'WhoIsPlaying');
+const Shop = page(() => import('./pages/play/Shop'), 'Shop');
 const StickerBook = page(() => import('./pages/play/StickerBook'), 'StickerBook');
 const WorldMap = page(() => import('./pages/play/WorldMap'), 'WorldMap');
 const Resting = page(() => import('./pages/play/Resting'), 'Resting');
@@ -75,6 +76,7 @@ export default function App() {
           <Route path="/app/play/:childId/warm-up" element={<Ready><Game warmup /></Ready>} />
           <Route path="/app/play/:childId/world/:worldId" element={<Ready><Game key="session" /></Ready>} />
           <Route path="/app/play/:childId/stickers" element={<Ready><StickerBook /></Ready>} />
+          <Route path="/app/play/:childId/shop" element={<Ready><Shop /></Ready>} />
           <Route path="/app/parent" element={<Ready play={false}><ParentArea /></Ready>} />
           <Route path="/app/content-review" element={<ContentReview />} />
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -32,13 +32,45 @@ export const STICKERS: { id: StickerId; name: string }[] = [
   { id: 'shell', name: 'Sea shell' },
 ];
 
-export type OutfitId = 'none' | 'grad-cap' | 'crown';
+export type OutfitId =
+  | 'none'
+  | 'grad-cap'
+  | 'crown'
+  | 'party-hat'
+  | 'sunglasses'
+  | 'bow-tie'
+  | 'flower-crown'
+  | 'pirate-hat'
+  | 'headphones'
+  | 'wizard-hat'
+  | 'top-hat';
 
 export const OUTFITS: { id: OutfitId; name: string; rule: string }[] = [
   { id: 'none', name: 'Starter', rule: 'Day one' },
   { id: 'grad-cap', name: 'Star student', rule: 'First world done' },
   { id: 'crown', name: 'Maths royalty', rule: 'Sticker book full' },
 ];
+
+/**
+ * Monty's shop. Children spend the stars they earn by playing; there is no real money,
+ * nothing random, nothing that runs out and no countdowns (Children's Code: no nudges).
+ */
+export const SHOP: { id: OutfitId; name: string; price: number }[] = [
+  { id: 'party-hat', name: 'Party hat', price: 20 },
+  { id: 'sunglasses', name: 'Cool shades', price: 30 },
+  { id: 'bow-tie', name: 'Bow tie', price: 30 },
+  { id: 'flower-crown', name: 'Flower crown', price: 40 },
+  { id: 'pirate-hat', name: 'Pirate hat', price: 50 },
+  { id: 'headphones', name: 'Headphones', price: 60 },
+  { id: 'wizard-hat', name: 'Wizard hat', price: 70 },
+  { id: 'top-hat', name: 'Top hat', price: 80 },
+];
+
+/** Stars left to spend: everything earned, less what the shop items cost. */
+export function starsToSpend(p: { totalStars: number; rewards: Reward[] }) {
+  const spent = SHOP.filter((item) => p.rewards.some((r) => r.type === 'outfit' && r.id === item.id)).reduce((n, item) => n + item.price, 0);
+  return Math.max(0, p.totalStars - spent);
+}
 
 /** A sticker for the first game (the warm-up), then one every few games. */
 export const SESSIONS_PER_STICKER = 3;

@@ -101,6 +101,13 @@ export const BookIcon = ({ size }: P) => (
     <path d="m12 7 1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z" />
   </svg>
 );
+export const ShopIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M4 10v10h16V10" />
+    <path d="M3 10 5 4h14l2 6c0 1.4-1.3 2-2.3 2S16.5 11.4 16.5 10c0 1.4-1.2 2-2.2 2S12 11.4 12 10c0 1.4-1.2 2-2.2 2S7.5 11.4 7.5 10c0 1.4-1.3 2-2.3 2S3 11.4 3 10z" />
+    <path d="M10 20v-5h4v5" />
+  </svg>
+);
 export const LampIcon = ({ size, lit }: P & { lit?: boolean }) => (
   <svg {...base(size)}>
     <path d="M9 3h6l1 4H8z" fill={lit ? '#ffd66b' : 'none'} />

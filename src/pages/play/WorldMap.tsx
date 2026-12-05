@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Monty } from '../../components/Monty';
-import { BookIcon, LampIcon, LockIcon, PlayIcon, StarIcon } from '../../components/icons';
+import { BookIcon, LampIcon, LockIcon, PlayIcon, ShopIcon, StarIcon } from '../../components/icons';
+import { starsToSpend } from '../../lib/rewards';
 import type { WorldId } from '../../lib/content/types';
 import { WORLDS, worldById } from '../../lib/content/worlds';
 import { localDate } from '../../lib/data/util';
@@ -77,9 +78,12 @@ export function WorldMap() {
         <span className="pill">
           <LampIcon lit={lampLit} /> {lampLit ? "Today's lamp is lit!" : "Today's lamp: not lit yet"}
         </span>
-        <span className="pill" aria-label={`${progress?.totalStars ?? 0} stars`}>
-          <StarIcon /> {progress?.totalStars ?? 0}
+        <span className="pill" aria-label={`${progress ? starsToSpend(progress) : 0} stars to spend`}>
+          <StarIcon /> {progress ? starsToSpend(progress) : 0}
         </span>
+        <Link to={`/app/play/${child.id}/shop`} className="icon-btn" aria-label="Monty's shop">
+          <ShopIcon />
+        </Link>
         <Link to={`/app/play/${child.id}/stickers`} className="icon-btn" aria-label="My sticker book">
           <BookIcon />
         </Link>

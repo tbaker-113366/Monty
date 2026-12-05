@@ -15,6 +15,8 @@ Phase 4 added:
 - **Go/no-go numbers** as database views (see below): GO when at least 50% of families play 4+ days a week and at least 20% say they'd pay.
 - **Cancelled plans.** When a subscription is cancelled, Monty has a rest: the child sees a friendly screen and the parent can restart the plan (no second free trial).
 - **PostHog analytics, parent journey only** (off until you add a key; see below). No cookies, no SDK, nothing from the child's screens.
+- **Monty's shop.** Children spend the stars they earn on outfits for Monty (party hat, shades, wizard hat…). No real money, nothing random, no countdowns. Run `supabase/migrations/0006_shop.sql` once so the new outfits can be saved.
+- **Six ways to answer**, mixed into every session: answer tiles, a number keypad, sorting cards into two boxes, putting cards in order, matching pairs, moving clock hands and shading parts of a shape. Try every one at `/app/content-review`.
 - **Monty's voice from ElevenLabs.** Monty speaks in one voice everywhere: Tom. Without ElevenLabs set up, the device's own voice is used. **Grown-ups area → Settings → Test Monty's voice** plays a line and says in plain English why ElevenLabs isn't working, if it isn't.
 - **Signing out and back in.** "Forgot your password?" emails a reset link; every setup step shows who's signed in with a Sign out link; clearer sign-in errors, with "Send the link again" for unconfirmed emails.
 - **Monty dances and sings** when a child gets 3 right first time in a row: a hop-and-wiggle, floating music notes, a short tune made in the browser and a rhyme in Monty's voice. Not in the warm-up.

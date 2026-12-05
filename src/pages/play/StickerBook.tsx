@@ -4,13 +4,13 @@ import { Sticker } from '../../components/Sticker';
 import { HomeIcon, LockIcon } from '../../components/icons';
 import { store } from '../../lib/data';
 import { useFamily } from '../../lib/family';
-import { OUTFITS, STICKERS, type OutfitId } from '../../lib/rewards';
+import { OUTFITS, SHOP, STICKERS, type OutfitId } from '../../lib/rewards';
 import { useChild } from '../../lib/useChild';
 import { say } from '../../lib/voice/voice';
 import '../../components/ui.css';
 import './play.css';
 
-/** The sticker book and Monty's wardrobe. Everything here is earned by playing. */
+/** The sticker book and Monty's wardrobe: outfits earned by playing and ones bought in the shop with stars. */
 export function StickerBook() {
   const { childId } = useParams();
   const navigate = useNavigate();
@@ -58,7 +58,7 @@ export function StickerBook() {
 
       <h2 className="book-sub">Monty's wardrobe</h2>
       <section className="wardrobe">
-        {OUTFITS.map((o) => {
+        {[...OUTFITS, ...SHOP.filter((s) => owned('outfit', s.id)).map((s) => ({ ...s, rule: 'From the shop' }))].map((o) => {
           const unlocked = o.id === 'none' || owned('outfit', o.id);
           const wearing = child.outfit === o.id;
           return (

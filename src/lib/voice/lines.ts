@@ -25,6 +25,9 @@ export const LINES = {
   sessionEnd: ['You earned {stars} stars today! Amazing work, {name}.'],
   sticker: ['You got a new sticker!'],
   outfit: ['And look, a new outfit for me!'],
+  shopHello: ['Welcome to my shop! Tap something to try it on.'],
+  shopBought: ['Thank you! I love it!', 'Ooh, it fits perfectly!'],
+  shopSave: ['Keep playing to earn more stars for this one.'],
   breakTime: ["My brain's full of numbers! Let's stop for today."],
 } as const;
 
