@@ -49,7 +49,7 @@ describe('ElevenLabs lines', () => {
 describe('lines made ahead of time', () => {
   it('fills in each island and leaves out names and star counts', () => {
     const all = allLines(['Counting Cove', 'Bond Bay']);
-    expect(all).toContain("Let's light today's lamp on Bond Bay!");
+    expect(all).toContain("Tap Bond Bay to light today's lamp!");
     expect(all.some((t) => t.includes('{'))).toBe(false);
     expect(all.length).toBeLessThan(200); // well under the daily new-clip limit
   });

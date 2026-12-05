@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { IslandArt } from '../../components/Islands';
 import { Monty } from '../../components/Monty';
-import { BookIcon, LampIcon, LockIcon, PlayIcon, ShopIcon, StarIcon } from '../../components/icons';
+import { BookIcon, LampIcon, LockIcon, ShopIcon, StarIcon } from '../../components/icons';
 import { starsToSpend } from '../../lib/rewards';
 import type { SeaId, WorldId } from '../../lib/content/types';
 import { SEAS, WORLDS, worldById } from '../../lib/content/worlds';
@@ -12,7 +12,7 @@ import { useChild } from '../../lib/useChild';
 import { allLines, line } from '../../lib/voice/lines';
 import { JOKES, LAUGHS } from '../../lib/voice/jokes';
 import { danceTune } from '../../lib/voice/sounds';
-import { say, warm } from '../../lib/voice/voice';
+import { say, stop, warm } from '../../lib/voice/voice';
 import '../../components/ui.css';
 import './play.css';
 
@@ -61,6 +61,9 @@ export function WorldMap() {
   const [selected, setSelected] = useState<WorldId | null>(null);
   const [fresh, setFresh] = useState<WorldId | null>(null);
   const [chosenSea, setSea] = useState<SeaId | null>(null);
+  /** What Monty last said about a tap (a locked island), shown in his bubble. */
+  const [talk, setTalk] = useState<string | null>(null);
+  const [taps, setTaps] = useState(0);
   const greeted = useRef(false);
   const tall = useTallMap();
   const scroller = useRef<HTMLDivElement>(null);
@@ -121,17 +124,25 @@ export function WorldMap() {
   if (loading) return null;
   if (!child) return <Navigate to="/app/play" replace />;
 
-  const play = () => navigate(placed ? `/app/play/${child.id}/world/${target}` : `/app/play/${child.id}/warm-up`);
+  const tell = (text: string) => {
+    setTalk(text);
+    setTaps((n) => n + 1); // the same words again still show again
+    say(text);
+  };
 
+  /** Tapping an open island starts a game there; Monty hops over first. */
   const tapIsland = (id: WorldId) => {
-    if (!placed) return say(line('firstWorld'));
-    if (!isWorldUnlocked(id, year, mastery)) {
+    const first = worldById(id).unlockOrder === 1;
+    if (!placed && !first) return tell(line('firstWorld'));
+    if (placed && !isWorldUnlocked(id, year, mastery)) {
       const before = worldById(id).requires;
-      return say(before ? line('lockedAfter', { world: worldById(before).name }) : line('locked'));
+      return tell(before ? line('lockedAfter', { world: worldById(before).name }) : line('locked'));
     }
     setSelected(id);
     setSea(worldById(id).sea);
-    say(line('mapSuggest', { world: worldById(id).name }));
+    setTalk(null);
+    stop();
+    window.setTimeout(() => navigate(placed ? `/app/play/${child.id}/world/${id}` : `/app/play/${child.id}/warm-up`), 450);
   };
 
   const ordered = WORLDS.filter((w) => w.sea === sea).sort((a, b) => a.unlockOrder - b.unlockOrder);
@@ -146,6 +157,7 @@ export function WorldMap() {
 
   const switchSea = () => {
     setSea(otherSea.id);
+    setTalk(null);
     const open = WORLDS.filter((w) => w.sea === otherSea.id && placed && isWorldUnlocked(w.id, year, mastery));
     if (open.length) {
       const next = open[open.length - 1].id;
@@ -181,21 +193,6 @@ export function WorldMap() {
         <Link to="/app/parent" className="icon-btn" aria-label="Grown-ups: enter your PIN">
           <LockIcon />
         </Link>
-      </div>
-
-      <div className="map-talk">
-        <div className="map-talk-text" aria-live="polite">
-          <span>
-            {seaGate
-              ? line('seaLocked', { world: seaGate })
-              : fresh && target === fresh
-                ? line('unlocked', { world: worldById(fresh).name }, () => 0)
-                : bubbleText}
-          </span>
-        </div>
-        <button className="btn btn-primary" onClick={play}>
-          <PlayIcon /> {placed ? 'Play' : "Let's go"}
-        </button>
       </div>
 
       <div className="sea-bar">
@@ -265,7 +262,7 @@ export function WorldMap() {
                 className={`island${open ? '' : ' locked'}${placed && target === w.id ? ' selected' : ''}${fresh === w.id ? ' fresh' : ''}`}
                 style={{ left: `${x}%`, top: `${y}%` }}
                 onClick={() => tapIsland(w.id)}
-                aria-label={`${w.name}${open ? '' : ', locked'}`}
+                aria-label={open ? `Play ${w.name}` : `${w.name}, locked`}
               >
                 <span className="island-disc">
                   {open && stars > 0 && (
@@ -292,10 +289,40 @@ export function WorldMap() {
           })}
 
           <div className="map-monty" style={tall ? { left: `${mx < 50 ? 74 : 26}%`, top: `${my + 6}%` } : { left: `${mx > 20 ? mx - 11 : mx + 11}%`, top: `${my + 8}%` }}>
+            <MapBubble
+              key={taps}
+              text={
+                talk ??
+                (seaGate
+                  ? line('seaLocked', { world: seaGate })
+                  : fresh && target === fresh
+                    ? line('unlocked', { world: worldById(fresh).name }, () => 0)
+                    : bubbleText)
+              }
+            />
             <Monty colour={child.avatar} outfit={child.outfit} expression="happy" size={tall ? 100 : 130} title="" />
           </div>
         </div>
       </div>
     </main>
+  );
+}
+
+/** Monty's words on the map: shown when he says something, then they fade so the islands stay clear. */
+function MapBubble({ text }: { text: string }) {
+  const [shown, setShown] = useState(text);
+  const [hidden, setHidden] = useState(false);
+  if (shown !== text) {
+    setShown(text);
+    setHidden(false);
+  }
+  useEffect(() => {
+    const t = window.setTimeout(() => setHidden(true), 7000);
+    return () => window.clearTimeout(t);
+  }, [shown]);
+  return (
+    <p className={`map-bubble${hidden ? ' faded' : ''}`} aria-live="polite">
+      {shown}
+    </p>
   );
 }
