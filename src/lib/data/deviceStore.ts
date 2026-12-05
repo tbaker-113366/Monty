@@ -282,6 +282,11 @@ export class DeviceStore implements DataStore {
     };
   }
 
+  async deleteAccount() {
+    localStorage.removeItem(KEY);
+    this.emit();
+  }
+
   async deleteAllData() {
     localStorage.removeItem(KEY);
     this.emit();

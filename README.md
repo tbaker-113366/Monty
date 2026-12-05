@@ -19,6 +19,7 @@ Phase 4 added:
 - **Signing out and back in.** "Forgot your password?" emails a reset link; every setup step shows who's signed in with a Sign out link; clearer sign-in errors, with "Send the link again" for unconfirmed emails.
 - **Monty dances and sings** when a child gets 3 right first time in a row: a hop-and-wiggle, floating music notes, a short tune made in the browser and a rhyme in Monty's voice. Not in the warm-up.
 - **Functions deploy from GitHub**: `.github/workflows/deploy-functions.yml` deploys every Supabase function when `supabase/functions` changes on `main`, or from Actions → Deploy Supabase functions → Run workflow. It needs the repository secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF`.
+- **iPhone, iPad and Android apps** (Capacitor) in `ios/` and `android/`: pilot codes instead of Stripe, no analytics, email sign-in, Delete account. See [docs/app-launch.md](docs/app-launch.md).
 - **Download all data** in the parent settings: everything we hold for the family as a JSON file.
 - The app's screens now load on demand, so the marketing site loads faster.
 
@@ -176,6 +177,8 @@ The AI summary uses Claude Opus 5.5 at low effort, once per child per week, on a
 | `npm run dev` | Local dev server |
 | `npm test` | Content, engine, rewards and report tests (every template checked across 500 seeds) |
 | `npm run preview` | Serve the production build locally |
+| `npm run app:sync` | Build and copy into the iOS and Android projects (needs Node 24+) |
+| `npm run app:ios` / `npm run app:android` | Sync, then open Xcode / Android Studio |
 | `npm run build` | Type-check and production build into `dist/` |
 | `npm run lint` | oxlint |
 

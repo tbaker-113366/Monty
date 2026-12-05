@@ -8,6 +8,7 @@ import type { Year } from '../../lib/content/types';
 import { store, type Avatar, type Plan } from '../../lib/data';
 import { hashPin } from '../../lib/data/util';
 import { track, trackOnce } from '../../lib/analytics';
+import { isApp } from '../../lib/platform';
 import { useFamily } from '../../lib/family';
 import { DEFAULT_VOICE, type VoiceId } from '../../lib/voice/voices';
 import { ConfirmEmailNote, ProviderButtons } from './SignIn';
@@ -120,7 +121,7 @@ function AccountStep({ onBack, onDone }: StepProps) {
       <p className="lead">Only grown-ups have accounts. Your child just taps their picture to play.</p>
       <form className="setup-body" onSubmit={submit}>
         <ProviderButtons onError={setError} />
-        {store.mode === 'supabase' && <div className="divider">or use email</div>}
+        {store.mode === 'supabase' && !isApp && <div className="divider">or use email</div>}
         <div className="field">
           <label htmlFor="email">Email</label>
           <input id="email" type="email" autoComplete="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -345,6 +346,20 @@ function TrialStep({ onBack, onDone }: StepProps) {
     }
   };
 
+  // The app can't sell subscriptions through Stripe (store rules), so it takes pilot codes.
+  if (isApp) {
+    return (
+      <main className="setup">
+        <SetupHeader step={4} onBack={onBack} />
+        <h1>Enter your pilot code</h1>
+        <p className="lead">Monty is free for families in the pilot. Enter the code we gave you to unlock every world for up to 3 children.</p>
+        <div className="setup-foot" style={{ marginTop: 'auto' }}>
+          <PilotCode onJoined={onDone} startOpen />
+        </div>
+      </main>
+    );
+  }
+
   if (returned === 'done') {
     return (
       <main className="setup">
@@ -413,9 +428,9 @@ function TrialStep({ onBack, onDone }: StepProps) {
 }
 
 /** Families in the pilot get Monty free with a code instead of starting a trial. */
-function PilotCode({ onJoined }: { onJoined: () => void }) {
+function PilotCode({ onJoined, startOpen = false }: { onJoined: () => void; startOpen?: boolean }) {
   const { refresh } = useFamily();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [code, setCode] = useState('');
   const [state, setState] = useState<'idle' | 'checking' | 'wrong'>('idle');
   if (!open) {

@@ -10,6 +10,8 @@
  * memory for this visit, and becomes the parent's account id (a random UUID) once signed in.
  * Events go to PostHog's plain capture API with person profiles turned off.
  */
+import { isApp } from './platform';
+
 const env = import.meta.env;
 const KEY = (env.VITE_POSTHOG_KEY || env.NEXT_PUBLIC_POSTHOG_KEY) as string | undefined;
 const HOST = ((env.VITE_POSTHOG_HOST || env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com') as string).replace(/\/$/, '');
@@ -33,13 +35,14 @@ type Props = Record<string, string | number | boolean | null>;
 let distinctId = `anon-${crypto.randomUUID()}`;
 const sent = new Set<string>();
 
-export const analyticsOn = Boolean(KEY);
+// Never in the iPhone/Android app: store rules for children's apps forbid third-party analytics.
+export const analyticsOn = Boolean(KEY) && !isApp;
 
 /** Child screens are never tracked. */
 const isChildScreen = (path: string) => path.startsWith('/app/play');
 
 function send(event: string, properties: Props) {
-  if (!KEY) return;
+  if (!analyticsOn) return;
   if (isChildScreen(window.location.pathname)) return;
   const body = JSON.stringify({
     api_key: KEY,

@@ -147,4 +147,6 @@ export interface DataStore {
   /** Everything we hold about this family, for the parent to download (UK GDPR access and portability). */
   exportAllData(): Promise<Record<string, unknown>>;
   deleteAllData(): Promise<void>;
+  /** Deletes the parent's account and everything in it, and signs out. */
+  deleteAccount(): Promise<void>;
 }

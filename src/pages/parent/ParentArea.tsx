@@ -9,6 +9,7 @@ import { store, type AttemptRow, type Child, type Feedback, type Progress, type 
 import { hashPin, mondayOf } from '../../lib/data/util';
 import { buildReport, templateSummary, type ReportFacts } from '../../../supabase/functions/_shared/report.ts';
 import { MASTERED, templateById } from '../../lib/engine';
+import { isApp } from '../../lib/platform';
 import { track, trackOnce } from '../../lib/analytics';
 import { useFamily } from '../../lib/family';
 import { isMuted, setMuted } from '../../lib/voice/voice';
@@ -123,7 +124,7 @@ function Dashboard() {
                 ? ` until ${trialEnds.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`
                 : ''}
             </span>
-            {store.mode === 'supabase' && !parent?.pilot && parent?.subscriptionStatus === 'cancelled' && (
+            {!isApp && store.mode === 'supabase' && !parent?.pilot && parent?.subscriptionStatus === 'cancelled' && (
               <button
                 className="btn btn-primary"
                 onClick={() => (track('plan_restart_started'), store.startCheckout(parent.plan ?? 'monthly', true).catch(() => window.alert("Couldn't open the payment page. Please try again.")))}
@@ -131,7 +132,7 @@ function Dashboard() {
                 Restart plan
               </button>
             )}
-            {store.mode === 'supabase' && !parent?.pilot && parent?.subscriptionStatus !== 'cancelled' && (
+            {!isApp && store.mode === 'supabase' && !parent?.pilot && parent?.subscriptionStatus !== 'cancelled' && (
               <button
                 className="btn btn-outline"
                 onClick={async () => {
@@ -167,6 +168,7 @@ function Dashboard() {
             <button className="btn btn-outline" onClick={() => store.signOut().then(() => navigate('/app'))}>
               Sign out
             </button>
+            {!isApp && (
             <button
               className="btn btn-outline"
               onClick={async () => {
@@ -181,16 +183,33 @@ function Dashboard() {
             >
               Download all data
             </button>
+            )}
             <button
               className="btn btn-outline danger"
               onClick={async () => {
-                if (!window.confirm("Delete all your children's data? This can't be undone.")) return;
+                if (!window.confirm("Delete all your children's data? Their profiles, progress and stickers go. Your account stays. This can't be undone.")) return;
                 await store.deleteAllData();
                 await refresh();
                 navigate('/app');
               }}
             >
-              Delete all data
+              Delete children's data
+            </button>
+            <button
+              className="btn btn-outline danger"
+              onClick={async () => {
+                if (!window.confirm('Delete your Monty account? This deletes your account, your children\'s profiles and progress, and stops any subscription. This can\'t be undone.')) return;
+                if (!window.confirm('Are you sure? Everything will be deleted now.')) return;
+                try {
+                  await store.deleteAccount();
+                  await refresh();
+                  navigate('/app');
+                } catch (e) {
+                  window.alert((e as Error).message);
+                }
+              }}
+            >
+              Delete account
             </button>
           </div>
         </div>

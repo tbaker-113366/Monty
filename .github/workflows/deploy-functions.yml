@@ -36,7 +36,7 @@ jobs:
 
       - name: Deploy functions called from the app (signed-in parents)
         run: |
-          for f in voice join-pilot create-checkout billing-portal; do
+          for f in voice join-pilot delete-account create-checkout billing-portal; do
             supabase functions deploy "$f" --project-ref "$PROJECT_REF"
           done
 

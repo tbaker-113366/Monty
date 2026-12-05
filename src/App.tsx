@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { pageview } from './lib/analytics';
+import { isApp } from './lib/platform';
 import { FamilyProvider, useFamily } from './lib/family';
 import { Home } from './pages/marketing/Home';
 import { Privacy, Terms } from './pages/marketing/Legal';
@@ -59,7 +60,7 @@ export default function App() {
         <Suspense fallback={null}>
         <Routes>
           {/* Marketing website */}
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={isApp ? <Navigate to="/app" replace /> : <Home />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
 

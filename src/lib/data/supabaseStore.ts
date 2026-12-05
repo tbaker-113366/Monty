@@ -1,3 +1,4 @@
+import { siteUrl } from '../platform';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { DEFAULT_VOICE, VOICE_IDS, type VoiceId } from '../voice/voices';
 import type { Mastery } from '../engine';
@@ -54,7 +55,7 @@ export class SupabaseStore implements DataStore {
     const { data, error } = await this.db.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: `${window.location.origin}/app/setup` },
+      options: { emailRedirectTo: `${siteUrl()}/app/setup` },
     });
     if (error) throw new Error(friendlyAuthError(error));
     return data.session ? ('signed-in' as const) : ('confirm-email' as const);
@@ -66,7 +67,7 @@ export class SupabaseStore implements DataStore {
   }
 
   async requestPasswordReset(email: string) {
-    const { error } = await this.db.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/app/reset-password` });
+    const { error } = await this.db.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl()}/app/reset-password` });
     if (error) throw new Error(friendlyAuthError(error));
   }
 
@@ -76,14 +77,14 @@ export class SupabaseStore implements DataStore {
   }
 
   async resendConfirmation(email: string) {
-    const { error } = await this.db.auth.resend({ type: 'signup', email, options: { emailRedirectTo: `${window.location.origin}/app/setup` } });
+    const { error } = await this.db.auth.resend({ type: 'signup', email, options: { emailRedirectTo: `${siteUrl()}/app/setup` } });
     if (error) throw new Error(friendlyAuthError(error));
   }
 
   async signInWithProvider(provider: 'google' | 'apple') {
     const { error } = await this.db.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${window.location.origin}/app/setup` },
+      options: { redirectTo: `${siteUrl()}/app/setup` },
     });
     if (error) throw error;
   }
@@ -310,6 +311,12 @@ export class SupabaseStore implements DataStore {
       all('feedback', 'parent_id', id),
     ]);
     return { parent: parent[0] ?? null, children, mastery, sessions, answers, rewards, reports, checkIns };
+  }
+
+  async deleteAccount() {
+    const { data, error } = await this.db.functions.invoke('delete-account', { body: { confirm: 'DELETE' } });
+    if (error || !(data as { ok?: boolean })?.ok) throw new Error("Couldn't delete the account. Please try again.");
+    await this.db.auth.signOut({ scope: 'local' });
   }
 
   async deleteAllData() {

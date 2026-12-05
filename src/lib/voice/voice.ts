@@ -5,6 +5,8 @@
  * privately for that family; every other sentence is shared by everyone.
  */
 import { hasName, voiceSentences, VOICE_ALLOWED, VOICE_MAX_CHARS } from '../../../supabase/functions/_shared/voiceText.ts';
+import { TextToSpeech } from '@capacitor-community/text-to-speech';
+import { isApp } from '../platform';
 import { DEFAULT_VOICE, voiceById, type VoiceId } from './voices';
 
 /** Fetches a clip's URL for one sentence in one voice; null if there isn't one. Set by the data layer. */
@@ -85,7 +87,8 @@ export function speakable(text: string) {
 
 export function stop() {
   turn += 1;
-  if (supported()) window.speechSynthesis.cancel();
+  if (isApp) TextToSpeech.stop().catch(() => {});
+  else if (supported()) window.speechSynthesis.cancel();
   player?.pause();
   cancelClip?.(); // let anyone waiting on the old line carry on
 }
@@ -133,8 +136,13 @@ function playUrl(url: string, myTurn: number): Promise<boolean> {
 }
 
 function deviceSay(text: string, voice: VoiceId, myTurn: number): Promise<void> {
-  if (!supported() || myTurn !== turn) return Promise.resolve();
+  if (myTurn !== turn) return Promise.resolve();
   const shape = voiceById(voice);
+  // In the app, the phone's own text-to-speech (Android's web view has no speech of its own).
+  if (isApp) {
+    return TextToSpeech.speak({ text: speakable(text), lang: 'en-GB', rate: shape.rate, pitch: shape.pitch, volume: 1, category: 'playback' }).catch(() => {});
+  }
+  if (!supported()) return Promise.resolve();
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(speakable(text));
     if (preferred) u.voice = preferred;

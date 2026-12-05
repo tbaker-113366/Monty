@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { store } from '../../lib/data';
+import { isApp } from '../../lib/platform';
 import { useFamily } from '../../lib/family';
 
 export function SignIn() {
@@ -39,7 +40,7 @@ export function SignIn() {
       <p className="lead">Sign in to your parent account.</p>
       <form className="setup-body" onSubmit={submit}>
         <ProviderButtons onError={setError} />
-        {store.mode === 'supabase' && <div className="divider">or use email</div>}
+        {store.mode === 'supabase' && !isApp && <div className="divider">or use email</div>}
         <div className="field">
           <label htmlFor="email">Email</label>
           <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
@@ -112,7 +113,8 @@ export function SetupHeaderBack({ to = '/app' }: { to?: string }) {
 }
 
 export function ProviderButtons({ onError }: { onError: (msg: string) => void }) {
-  const online = store.mode === 'supabase';
+  // Google and Apple sign-in need native set-up in the app, so the app uses email for now.
+  const online = store.mode === 'supabase' && !isApp;
   const go = async (p: 'google' | 'apple') => {
     try {
       await store.signInWithProvider(p);
