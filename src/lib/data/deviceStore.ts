@@ -1,4 +1,5 @@
 import type { Mastery } from '../engine';
+import { DEFAULT_VOICE, type VoiceId } from '../voice/voices';
 import type { OutfitId, Reward } from '../rewards';
 import type { AttemptRecord, AttemptRow, Child, DataStore, Feedback, NewChild, Parent, Plan, Progress, SessionRecord, WeekActivity } from './types';
 import { localDate, minutesByDay, sha256, uid } from './util';
@@ -113,7 +114,7 @@ export class DeviceStore implements DataStore {
 
   async listChildren() {
     const db = this.read();
-    return db.account ? db.children.filter((c) => c.parentId === db.account!.parent.id).map((c) => ({ ...c, outfit: c.outfit ?? 'none' })) : [];
+    return db.account ? db.children.filter((c) => c.parentId === db.account!.parent.id).map((c) => ({ ...c, outfit: c.outfit ?? 'none', voice: c.voice ?? DEFAULT_VOICE })) : [];
   }
 
   async addChild(input: NewChild) {
@@ -126,6 +127,7 @@ export class DeviceStore implements DataStore {
       schoolYear: input.schoolYear,
       avatar: input.avatar,
       outfit: 'none',
+      voice: input.voice,
       placedAt: null,
       createdAt: new Date().toISOString(),
     };
@@ -200,6 +202,14 @@ export class DeviceStore implements DataStore {
     this.write((d) => {
       const c = d.children.find((x) => x.id === childId);
       if (c) c.outfit = outfit;
+    });
+    this.emit();
+  }
+
+  async setChildVoice(childId: string, voice: VoiceId) {
+    this.write((d) => {
+      const c = d.children.find((x) => x.id === childId);
+      if (c) c.voice = voice;
     });
     this.emit();
   }

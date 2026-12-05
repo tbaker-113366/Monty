@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { DEFAULT_VOICE, VOICE_IDS, type VoiceId } from '../voice/voices';
 import type { Mastery } from '../engine';
 import type { OutfitId, Reward } from '../rewards';
 import type { Year } from '../content/types';
@@ -95,7 +96,7 @@ export class SupabaseStore implements DataStore {
     const parentId = await this.userId();
     const { data, error } = await this.db
       .from('children')
-      .insert({ parent_id: parentId, nickname: c.nickname, school_year: c.schoolYear, avatar: c.avatar })
+      .insert({ parent_id: parentId, nickname: c.nickname, school_year: c.schoolYear, avatar: c.avatar, voice: c.voice })
       .select()
       .single();
     if (error) throw error;
@@ -252,6 +253,18 @@ export class SupabaseStore implements DataStore {
     if (error) throw error;
   }
 
+  async setChildVoice(childId: string, voice: VoiceId) {
+    const { error } = await this.db.from('children').update({ voice }).eq('id', childId);
+    if (error) throw error;
+  }
+
+  /** A saved ElevenLabs clip for one sentence (made on first use by the `voice` function). */
+  async voiceClip(sentence: string, voice: VoiceId): Promise<string | null> {
+    const { data, error } = await this.db.functions.invoke('voice', { body: { text: sentence, voice } });
+    if (error) throw error;
+    return (data as { url: string | null }).url;
+  }
+
   async exportAllData() {
     const id = await this.userId();
     if (!id) throw new Error('Not signed in');
@@ -291,6 +304,7 @@ function toChild(row: Record<string, unknown>): Child {
     schoolYear: row.school_year as Year,
     avatar: row.avatar as Avatar,
     outfit: ((row.outfit as string) ?? 'none') as OutfitId,
+    voice: VOICE_IDS.includes(row.voice as VoiceId) ? (row.voice as VoiceId) : DEFAULT_VOICE,
     placedAt: (row.placed_at as string) ?? null,
     createdAt: row.created_at as string,
   };

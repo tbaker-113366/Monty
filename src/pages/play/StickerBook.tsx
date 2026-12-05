@@ -1,6 +1,7 @@
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Monty } from '../../components/Monty';
 import { Sticker } from '../../components/Sticker';
+import { VoicePicker } from '../../components/VoicePicker';
 import { HomeIcon, LockIcon } from '../../components/icons';
 import { store } from '../../lib/data';
 import { useFamily } from '../../lib/family';
@@ -80,6 +81,18 @@ export function StickerBook() {
             </button>
           );
         })}
+      </section>
+
+      <h2 className="book-sub">Girl or boy Monty</h2>
+      <section className="book-voices">
+        <VoicePicker
+          value={child.voice}
+          colour={child.avatar}
+          onChange={async (v) => {
+            await store.setChildVoice(child.id, v);
+            await refresh();
+          }}
+        />
       </section>
     </main>
   );

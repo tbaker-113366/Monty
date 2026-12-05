@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { identify } from './analytics';
+import { setPrivateWords } from './voice/voice';
 import { store, type Child, type Parent } from './data';
 
 interface Family {
@@ -25,6 +26,7 @@ export function FamilyProvider({ children: content }: { children: ReactNode }) {
       const parent = await store.currentParent();
       const kids = parent ? await store.listChildren() : [];
       identify(parent?.id ?? null);
+      setPrivateWords(kids.map((k) => k.nickname));
       setState({ loading: false, parent, children: kids });
     } catch (e) {
       console.error(e);

@@ -1,16 +1,39 @@
 /**
- * Monty's voice v1: the device's built-in text-to-speech, tuned to sound
- * friendly. The spec allows pre-recorded audio later: drop files into
- * public/audio and register them in RECORDED, and they win over speech.
+ * Monty's voice. With ElevenLabs set up (see README), each sentence plays as a saved clip in the
+ * child's chosen voice. Otherwise, or if a clip is slow or fails, the device's built-in
+ * text-to-speech says it instead. Children's names never leave the device: they are taken out
+ * of what is sent, so only the device voice ever says a name.
  */
+import { voiceSentences, withoutNames, VOICE_ALLOWED, VOICE_MAX_CHARS } from '../../../supabase/functions/_shared/voiceText.ts';
+import { DEFAULT_VOICE, voiceById, type VoiceId } from './voices';
 
-const RECORDED: Record<string, string> = {
-  // "Nearly! Let's count them together.": '/audio/nearly.mp3',
-};
+/** Fetches a clip's URL for one sentence in one voice; null if there isn't one. Set by the data layer. */
+export type ClipSource = (sentence: string, voice: VoiceId) => Promise<string | null>;
+
+let clipSource: ClipSource | null = null;
+let clipFailures = 0;
+const clips = new Map<string, Promise<string | null>>();
+let privateWords: string[] = [];
+let currentVoice: VoiceId = DEFAULT_VOICE;
 
 let preferred: SpeechSynthesisVoice | null = null;
 let muted = typeof localStorage !== 'undefined' && localStorage.getItem('monty.muted') === '1';
-let currentAudio: HTMLAudioElement | null = null;
+let player: HTMLAudioElement | null = null;
+let turn = 0; // bumps on every say/stop, so an old line stops when a new one starts
+let cancelClip: (() => void) | null = null;
+
+// Phones and tablets only allow sound after a tap: unlock the clip player on the first one.
+if (typeof window !== 'undefined') {
+  window.addEventListener(
+    'pointerdown',
+    () => {
+      player ??= new Audio();
+      player.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+      player.play().catch(() => {});
+    },
+    { once: true, capture: true },
+  );
+}
 
 const supported = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
 
@@ -32,6 +55,20 @@ if (supported()) {
   });
 }
 
+export function setClipSource(source: ClipSource | null) {
+  clipSource = source;
+}
+
+/** Children's names: said by the device voice only, never sent anywhere. */
+export function setPrivateWords(words: string[]) {
+  privateWords = words.filter(Boolean);
+}
+
+/** The voice of the child who is playing. */
+export function setVoice(voice: VoiceId | null | undefined) {
+  currentVoice = voice ?? DEFAULT_VOICE;
+}
+
 /** Maths symbols read badly aloud; say them the way a teacher would. */
 export function speakable(text: string) {
   return text
@@ -47,37 +84,97 @@ export function speakable(text: string) {
 }
 
 export function stop() {
+  turn += 1;
   if (supported()) window.speechSynthesis.cancel();
-  currentAudio?.pause();
-  currentAudio = null;
+  player?.pause();
+  cancelClip?.(); // let anyone waiting on the old line carry on
 }
 
-/** Says a line. Resolves when Monty has finished (or straight away when muted). */
-export function say(text: string): Promise<void> {
-  stop();
-  if (muted || !text) return Promise.resolve();
-  const recorded = RECORDED[text];
-  if (recorded) {
-    return new Promise((resolve) => {
-      currentAudio = new Audio(recorded);
-      currentAudio.onended = () => resolve();
-      currentAudio.onerror = () => resolve();
-      currentAudio.play().catch(() => resolve());
-    });
+function clip(sentence: string, voice: VoiceId) {
+  const key = `${voice}|${sentence}`;
+  let p = clips.get(key);
+  if (!p) {
+    p = clipSource!(sentence, voice)
+      .then((url) => {
+        if (url) clipFailures = 0;
+        return url;
+      })
+      .catch(() => {
+        clipFailures += 1;
+        clips.delete(key); // try again another time
+        return null;
+      });
+    clips.set(key, p);
   }
-  if (!supported()) return Promise.resolve();
+  return p;
+}
+
+const wait = (ms: number) => new Promise<null>((r) => setTimeout(() => r(null), ms));
+
+function playUrl(url: string, myTurn: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (myTurn !== turn) return resolve(false);
+    // One element, reused: mobile browsers only let a page play audio after a tap.
+    player ??= new Audio();
+    const p = player;
+    const done = (ok: boolean) => {
+      p.onended = p.onerror = null;
+      cancelClip = null;
+      resolve(ok);
+    };
+    cancelClip = () => done(false);
+    p.onended = () => done(true);
+    p.onerror = () => done(false);
+    p.src = url;
+    p.play().catch(() => done(false));
+  });
+}
+
+function deviceSay(text: string, voice: VoiceId, myTurn: number): Promise<void> {
+  if (!supported() || myTurn !== turn) return Promise.resolve();
+  const shape = voiceById(voice);
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(speakable(text));
     if (preferred) u.voice = preferred;
     u.lang = preferred?.lang ?? 'en-GB';
-    u.rate = 0.92;
-    u.pitch = 1.25;
+    u.rate = shape.rate;
+    u.pitch = shape.pitch;
     u.onend = () => resolve();
     u.onerror = () => resolve();
     window.speechSynthesis.speak(u);
     // Some browsers never fire onend; don't leave the game waiting.
     setTimeout(resolve, 600 + text.length * 90);
   });
+}
+
+/** Says a line. Resolves when Monty has finished (or straight away when muted). */
+export async function say(text: string, options: { voice?: VoiceId } = {}): Promise<void> {
+  stop();
+  const myTurn = turn;
+  const voice = options.voice ?? currentVoice;
+  if (muted || !text) return;
+
+  // Names never leave the device: the clip version skips them ("Hi Sam!" is said as "Hi!").
+  // The speech bubble still shows the name, and the device voice still says it.
+  const spoken = speakable(withoutNames(text, privateWords));
+  const sentences = voiceSentences(spoken);
+  const usable =
+    clipSource && clipFailures < 3 && sentences.length > 0 && sentences.every((s) => s.length <= VOICE_MAX_CHARS && VOICE_ALLOWED.test(s));
+
+  if (usable) {
+    // Ask for every sentence at once; if they aren't all ready quickly, use the device voice.
+    const urls = await Promise.race([Promise.all(sentences.map((s) => clip(s, voice))), wait(2500)]);
+    if (myTurn !== turn) return;
+    if (urls && urls.every(Boolean)) {
+      for (let i = 0; i < urls.length; i++) {
+        const ok = await playUrl(urls[i]!, myTurn);
+        if (myTurn !== turn) return;
+        if (!ok) return deviceSay(sentences.slice(i).join(' '), voice, myTurn);
+      }
+      return;
+    }
+  }
+  return deviceSay(text, voice, myTurn);
 }
 
 export const isMuted = () => muted;

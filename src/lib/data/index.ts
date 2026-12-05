@@ -1,3 +1,4 @@
+import { setClipSource } from '../voice/voice';
 import { DeviceStore } from './deviceStore';
 import { SupabaseStore } from './supabaseStore';
 import type { DataStore } from './types';
@@ -12,6 +13,10 @@ const key = (env.VITE_SUPABASE_ANON_KEY ||
   env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) as string | undefined;
 
 /** Uses Supabase when it is configured, otherwise this device's storage. */
-export const store: DataStore = url && key ? new SupabaseStore(url, key) : new DeviceStore();
+const online = url && key ? new SupabaseStore(url, key) : null;
+export const store: DataStore = online ?? new DeviceStore();
+
+// ElevenLabs clips need the online account (the `voice` function). Demo mode uses the device voice.
+if (online) setClipSource((sentence, voice) => online.voiceClip(sentence, voice));
 
 export * from './types';

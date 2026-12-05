@@ -496,3 +496,8 @@
   font-size: clamp(1.15rem, 2.4vw, 1.6rem);
   line-height: 1.15;
 }
+
+.book-voices {
+  max-width: 696px;
+  margin-bottom: 32px;
+}
