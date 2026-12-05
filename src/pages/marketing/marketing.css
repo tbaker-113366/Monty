@@ -343,8 +343,19 @@
   font-size: 1.4rem;
   margin: 28px 0 8px;
 }
-.mk-legal p {
+.mk-legal p,
+.mk-legal li {
   color: var(--ink-soft);
+}
+.mk-legal p + p {
+  margin-top: 10px;
+}
+.mk-legal ul,
+.mk-legal ol {
+  padding-left: 1.3em;
+}
+.mk-legal li {
+  margin: 6px 0;
 }
 .mk-draft {
   background: #fff1d1;

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { MarketingLayout } from './MarketingLayout';
 
 /**
@@ -37,13 +38,97 @@ export function Privacy() {
   );
 }
 
+/**
+ * Terms of use, in plain English. A draft: a solicitor should check it, and the bracketed
+ * company details must be filled in, before families outside the pilot sign up.
+ */
 export function Terms() {
   return (
     <MarketingLayout title="Terms">
       <article className="mk-legal">
-        <h1>Terms</h1>
-        <p className="mk-draft">Draft placeholder. Full terms to be written before launch.</p>
-        <p>Monty is for parents and carers aged 18 or over to use with their children in Years 1–3. A free trial lasts 14 days; we email you a reminder on day 11, and you won't be charged if you cancel before day 14. Pilot families with a pilot code play free for the pilot and aren't asked for a card.</p>
+        <h1>Terms of use</h1>
+        <p className="mk-draft">Draft for review. Not yet checked by a solicitor.</p>
+        <p>
+          These terms are the agreement between you and us when you use Monty, on this website or in the Monty app. We've kept them short and plain. Please read them with our <Link to="/privacy">privacy policy</Link>, which
+          explains what we keep and why.
+        </p>
+
+        <h2>Who we are</h2>
+        <p>
+          Monty is run by [company name], a company registered in England and Wales (company number [number]), at [registered address]. You can contact us at [support email].
+        </p>
+
+        <h2>Who Monty is for</h2>
+        <p>
+          Monty is maths practice for children in Years 1 to 3 (ages 5 to 8). The account belongs to a parent or carer aged 18 or over, who sets it up, chooses what children see and looks after the parent PIN. One account covers
+          up to 3 children in your household.
+        </p>
+
+        <h2>Your account</h2>
+        <p>
+          Keep your password and parent PIN to yourself: anyone with them can see your reports and change your settings. Tell us straight away if you think someone else has used your account. Please give us an email address
+          that's yours, so password links and reports reach you.
+        </p>
+
+        <h2>Free trial and subscriptions</h2>
+        <ul>
+          <li>New families get a 14-day free trial with everything included. We email you a reminder on day 11.</li>
+          <li>If you don't cancel before the trial ends, your subscription starts: £7.99 a month or £59 a year, the plan you chose. Payments are taken by Stripe; we never see your card.</li>
+          <li>It renews automatically at the end of each month or year until you cancel.</li>
+          <li>
+            You can cancel at any time in the grown-ups area (Manage or cancel). You keep everything until the end of the period you've paid for, and you won't be charged again. We don't refund part-used months or years,
+            unless the law says we must.
+          </li>
+          <li>If we change the price, we'll email you at least 30 days before it applies to you, and you can cancel before then.</li>
+          <li>Your legal right to cancel within 14 days of buying is covered by the free trial: you can cancel during it and pay nothing.</li>
+        </ul>
+
+        <h2>Pilot families</h2>
+        <p>
+          If you joined with a pilot code, Monty is free for the pilot and we don't ask for a card. We'll tell you before the pilot ends, and nothing is charged unless you choose to subscribe.
+        </p>
+
+        <h2>The Monty apps</h2>
+        <p>
+          The iPhone, iPad and Android apps use the same account as the website. There's nothing to buy inside the apps at the moment. Apple's and Google's own terms also apply to downloading them.
+        </p>
+
+        <h2>What Monty is, and isn't</h2>
+        <p>
+          Monty helps children practise the maths they learn at school, following the National Curriculum for England. It's practice, not a replacement for school or a teacher, and we can't promise any particular result.
+          Every word Monty says is written and checked in advance: children don't chat with anyone, or with an AI, and there are no ads.
+        </p>
+
+        <h2>Using Monty fairly</h2>
+        <p>
+          Please use Monty for your own family, not to run a business or a class (ask us about that). Don't copy, resell or try to take apart Monty, its questions, pictures or voice, or try to get round its limits or
+          security. Monty, its characters, questions, pictures and Monty's voice belong to us or the people who license them to us.
+        </p>
+
+        <h2>If things go wrong</h2>
+        <p>
+          We work hard to keep Monty running, but it may sometimes be unavailable, for example while we fix or improve it. We may change Monty's features; if a change makes Monty clearly worse for you while you're paying,
+          you can cancel and we'll refund the unused part of your subscription.
+        </p>
+        <p>
+          We're responsible for loss or damage you suffer that's a foreseeable result of us breaking these terms or not taking reasonable care. We're not responsible for loss that wasn't foreseeable, or for business losses.
+          Nothing in these terms limits our responsibility for death or personal injury caused by our negligence, for fraud, or your legal rights as a consumer.
+        </p>
+
+        <h2>Ending your account</h2>
+        <p>
+          You can <Link to="/delete-account">delete your account</Link> at any time, which deletes your family's data straight away. We may suspend or close an account that's misused, after warning you where we reasonably
+          can.
+        </p>
+
+        <h2>Changes to these terms</h2>
+        <p>If we change these terms in a way that matters, we'll email you at least 30 days before. If you don't agree, you can cancel before the change applies.</p>
+
+        <h2>The law</h2>
+        <p>
+          These terms are governed by the law of England and Wales. If you live in Scotland or Northern Ireland, you can also bring a claim in your local courts. If something's wrong, please contact us first: most things can
+          be put right quickly.
+        </p>
       </article>
     </MarketingLayout>
   );
