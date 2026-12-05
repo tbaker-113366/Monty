@@ -137,6 +137,31 @@ export function frontierSkill(world: WorldId, year: Year, mastery: Mastery) {
  * A session mixes review with one new skill: mostly the frontier skill, plus a
  * few questions on skills already learned so they stick.
  */
+/** What a child would call "the same question": the same words and answer (the tiles may differ), or the same things to sort. */
+export function sameKey(q: Question) {
+  return [q.templateId, q.prompt, q.answer, q.interaction ? JSON.stringify(q.interaction) : ''].join('|');
+}
+
+/** Questions asked so far, each with when it was last asked. */
+type Asked = Map<string, number>;
+
+/**
+ * Makes a question unlike those already asked, and notes it. Some skills only have a handful
+ * (six shapes, four compass points): once they're all used, the one asked longest ago comes back.
+ */
+function freshQuestion(make: () => Question, asked: Asked, tries = 25) {
+  let best = make();
+  for (let i = 1; i < tries && asked.has(sameKey(best)); i++) {
+    const q = make();
+    if ((asked.get(sameKey(q)) ?? -1) < asked.get(sameKey(best))!) best = q;
+  }
+  asked.delete(sameKey(best));
+  asked.set(sameKey(best), asked.size ? Math.max(...asked.values()) + 1 : 0);
+  return best;
+}
+
+const askedFrom = (questions: Question[]): Asked => new Map(questions.map((q, i) => [sameKey(q), i]));
+
 export function planSession(world: WorldId, year: Year, mastery: Mastery, rng: Rng = Math.random, length = SESSION_LENGTH) {
   const frontier = frontierSkill(world, year, mastery);
   const learned = skillsForChild(world, year).filter((s) => s.id !== frontier.id && (mastery[s.id] ?? 0) > 0);
@@ -146,7 +171,8 @@ export function planSession(world: WorldId, year: Year, mastery: Mastery, rng: R
   for (let i = 0; i < reviewCount; i++) skillIds.push(learned[Math.floor(rng() * learned.length)].id);
   // Start with a review question as a warm success, then keep new and old mixed.
   const ordered = reviewCount ? [skillIds[skillIds.length - 1], ...interleave(skillIds.slice(0, -1), rng)] : skillIds;
-  return ordered.map((id) => makeQuestion(pickTemplate(id, mastery[id] ?? 0, rng), rng));
+  const asked: Asked = new Map();
+  return ordered.map((id) => freshQuestion(() => makeQuestion(pickTemplate(id, mastery[id] ?? 0, rng), rng), asked));
 }
 
 function interleave(ids: string[], rng: Rng) {
@@ -158,8 +184,9 @@ function interleave(ids: string[], rng: Rng) {
   return a;
 }
 
-/** After a walkthrough the child gets a similar question: same template, new numbers. */
-export const similarQuestion = (q: Question, rng: Rng = Math.random) => makeQuestion(templateById(q.templateId)!, rng);
+/** After a walkthrough the child gets a similar question: same template, new numbers, and not one already in the round. */
+export const similarQuestion = (q: Question, rng: Rng = Math.random, round: Question[] = []) =>
+  freshQuestion(() => makeQuestion(templateById(q.templateId)!, rng), askedFrom([...round.filter((x) => x !== q), q]));
 
 // ───────────── Warm-up placement ─────────────
 
@@ -172,6 +199,7 @@ export class Warmup {
   private ladders: Record<string, { skills: string[]; index: number; results: Record<string, boolean[]> }> = {};
   private order: WorldId[];
   private asked = 0;
+  private seen: Asked = new Map();
   private readonly rng: Rng;
   readonly length: number;
 
@@ -201,7 +229,7 @@ export class Warmup {
     const world = this.order[this.asked % this.order.length];
     const ladder = this.ladders[world];
     const skillId = ladder.skills[ladder.index];
-    return makeQuestion(pickTemplate(skillId, 0, this.rng), this.rng);
+    return freshQuestion(() => makeQuestion(pickTemplate(skillId, 0, this.rng), this.rng), this.seen);
   }
 
   record(question: Question, correctFirstTry: boolean) {

@@ -22,7 +22,7 @@ import { OUTFITS, STICKERS, celebrationOf, newRewards, type OutfitId, type Rewar
 import { Sticker } from '../../components/Sticker';
 import { formatAnswer } from '../../lib/content/format';
 import { useChild } from '../../lib/useChild';
-import { jokeLine, nextJoke, useJoke } from '../../lib/voice/jokes';
+import { jokeLine, nextJoke } from '../../lib/voice/jokes';
 import { line } from '../../lib/voice/lines';
 import { chime, danceTune } from '../../lib/voice/sounds';
 import { say, stop, warm } from '../../lib/voice/voice';
@@ -82,7 +82,6 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
   const [isFollowUp, setIsFollowUp] = useState(false);
   const [won, setWon] = useState<Reward[]>([]);
   const [dancing, setDancing] = useState(false);
-  const jokeNow = useJoke();
 
   const speak = useCallback((t: string) => {
     setText(t);
@@ -206,7 +205,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
     const s = g.current;
     saveMastery(question, { correct: false, hintsUsed: 2, sawWalkthrough });
     // A similar question follows, so the child finishes on a success.
-    const follow = similarQuestion(question);
+    const follow = similarQuestion(question, Math.random, s.queue);
     s.followUps.add(follow.id);
     s.queue.splice(s.index + 1, 0, follow);
     setPos({ index: s.index, total: s.queue.length });
@@ -290,18 +289,12 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
     return (
       <main className="play">
         <div className="finish">
-          <Monty className="monty" colour={child.avatar} outfit={child.outfit} expression={jokeNow.laughing ? 'cheering' : face} title="" />
+          <Monty className="monty" colour={child.avatar} outfit={child.outfit} expression={face} title="" />
           <h1>{finish === 'break' ? 'Time for a break!' : warmup ? 'You did it!' : 'Brilliant playing!'}</h1>
           <div className="big-stars">
             <StarIcon size={52} /> {stars}
           </div>
-          {jokeNow.text ? (
-            <p className="lead joke">
-              {jokeNow.text.q} {jokeNow.text.a && <strong>{jokeNow.text.a}</strong>}
-            </p>
-          ) : (
-            <p className="lead">{text}</p>
-          )}
+          <p className="lead">{text}</p>
           {won.map((r) =>
             r.type === 'sticker' ? (
               <div key={r.id} className="reveal">
@@ -314,9 +307,6 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
               </div>
             ),
           )}
-          <button className="btn btn-soft" style={{ minWidth: 260 }} onClick={jokeNow.tell}>
-            😂 Tell me a joke
-          </button>
           <button className="btn btn-primary" style={{ minWidth: 260 }} onClick={() => navigate(`/app/play/${child.id}`)}>
             Back to the map
           </button>

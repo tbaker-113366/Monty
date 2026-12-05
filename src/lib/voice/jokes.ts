@@ -1,6 +1,3 @@
-import { useCallback, useRef, useState } from 'react';
-import { say } from './voice';
-
 /**
  * Monty's jokes: short, kind and checked in advance, like every other line he says.
  * A question, a pause so the child can guess, then the punchline. No jokes about
@@ -45,25 +42,4 @@ export function nextJoke() {
 /** A joke as Monty says it: the question, the punchline, then a laugh. */
 export function jokeLine(joke: { q: string; a: string }) {
   return `${joke.q} ${joke.a} ${LAUGHS[Math.floor(Math.random() * LAUGHS.length)]}`;
-}
-
-/** Monty tells a joke in one go, as soon as it's asked for. `text` is what to show. */
-export function useJoke() {
-  const [text, setText] = useState<{ q: string; a?: string } | null>(null);
-  const [laughing, setLaughing] = useState(false);
-  const turn = useRef(0);
-  const tell = useCallback(async () => {
-    const me = ++turn.current;
-    const joke = nextJoke();
-    setText(joke);
-    setLaughing(true);
-    await say(jokeLine(joke));
-    if (me === turn.current) setLaughing(false);
-  }, []);
-  const clear = useCallback(() => {
-    turn.current += 1;
-    setText(null);
-    setLaughing(false);
-  }, []);
-  return { text, laughing, tell, clear };
 }

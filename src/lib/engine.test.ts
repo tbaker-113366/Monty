@@ -227,3 +227,36 @@ describe('warm-up', () => {
     expect(frontierSkill('counting-cove', 1, m).id).toBe('cc-count-20');
   });
 });
+
+describe('no repeated questions', () => {
+  it('a round only repeats a question once a skill has run out of different ones', async () => {
+    const { planSession, sameKey, makeQuestion, pickTemplate } = await import('./engine');
+    const { WORLDS } = await import('./content/worlds');
+    // How many different questions each skill can make, roughly.
+    const pool = new Map<string, number>();
+    const poolOf = (skillId: string) => {
+      if (!pool.has(skillId)) {
+        const keys = new Set<string>();
+        for (let i = 0; i < 400; i++) keys.add(sameKey(makeQuestion(pickTemplate(skillId, 0))));
+        pool.set(skillId, keys.size);
+      }
+      return pool.get(skillId)!;
+    };
+    for (const world of WORLDS) {
+      for (const year of [1, 2, 3] as const) {
+        for (let n = 0; n < 5; n++) {
+          const round = planSession(world.id, year, {});
+          const keys = round.map(sameKey);
+          if (new Set(keys).size === keys.length) continue;
+          // A repeat is only allowed when that skill has fewer questions than the round needs,
+          // and then every one of them is used first.
+          for (const skillId of new Set(round.map((q) => q.skillId))) {
+            const asked = round.filter((q) => q.skillId === skillId).length;
+            const distinct = new Set(round.filter((q) => q.skillId === skillId).map(sameKey)).size;
+            if (distinct < asked) expect(distinct, `${skillId} repeated before using all its questions`).toBe(poolOf(skillId));
+          }
+        }
+      }
+    }
+  }, 30000);
+});

@@ -810,20 +810,6 @@
   animation: bounce 0.6s 3;
 }
 
-/* Monty's jokes */
-.monty-tap {
-  pointer-events: auto;
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-}
-.joke strong {
-  display: block;
-  margin-top: 6px;
-  color: var(--monty-blue-dark);
-  animation: bounce 0.5s;
-}
 .map-talk {
   display: flex;
   flex-wrap: wrap;

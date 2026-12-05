@@ -10,7 +10,7 @@ import { localDate } from '../../lib/data/util';
 import { isWorldUnlocked, suggestedWorld, worldStars } from '../../lib/engine';
 import { useChild } from '../../lib/useChild';
 import { allLines, line } from '../../lib/voice/lines';
-import { JOKES, LAUGHS, useJoke } from '../../lib/voice/jokes';
+import { JOKES, LAUGHS } from '../../lib/voice/jokes';
 import { danceTune } from '../../lib/voice/sounds';
 import { say, warm } from '../../lib/voice/voice';
 import '../../components/ui.css';
@@ -44,7 +44,6 @@ export function WorldMap() {
   const [selected, setSelected] = useState<WorldId | null>(null);
   const [fresh, setFresh] = useState<WorldId | null>(null);
   const [chosenSea, setSea] = useState<SeaId | null>(null);
-  const joke = useJoke();
   const greeted = useRef(false);
 
   const mastery = progress?.mastery ?? {};
@@ -60,7 +59,7 @@ export function WorldMap() {
       ? line('mapDone')
       : line('mapSuggest', { world: worldById(target).name });
 
-  // Get Monty's everyday lines and jokes ready in his voice while the child looks at the map.
+  // Get Monty's everyday lines and jokes (his reward for right answers) ready in his voice while the child looks at the map.
   useEffect(() => {
     warm([...allLines(WORLDS.map((w) => w.name)), ...JOKES.flatMap((j) => [j.q, j.a]), ...LAUGHS]);
   }, []);
@@ -105,7 +104,6 @@ export function WorldMap() {
     }
     setSelected(id);
     setSea(worldById(id).sea);
-    joke.clear();
     say(line('mapSuggest', { world: worldById(id).name }));
   };
 
@@ -121,7 +119,6 @@ export function WorldMap() {
 
   const switchSea = () => {
     setSea(otherSea.id);
-    joke.clear();
     const open = WORLDS.filter((w) => w.sea === otherSea.id && placed && isWorldUnlocked(w.id, year, mastery));
     if (open.length) {
       const next = open[open.length - 1].id;
@@ -161,26 +158,16 @@ export function WorldMap() {
 
       <div className="map-talk">
         <div className="map-talk-text" aria-live="polite">
-          {joke.text ? (
-            <span className="joke">
-              {joke.text.q}
-              {joke.text.a && <strong>{joke.text.a}</strong>}
-            </span>
-          ) : (
-            <span>
-              {seaGate
-                ? line('seaLocked', { world: seaGate })
-                : fresh && target === fresh
-                  ? line('unlocked', { world: worldById(fresh).name }, () => 0)
-                  : bubbleText}
-            </span>
-          )}
+          <span>
+            {seaGate
+              ? line('seaLocked', { world: seaGate })
+              : fresh && target === fresh
+                ? line('unlocked', { world: worldById(fresh).name }, () => 0)
+                : bubbleText}
+          </span>
         </div>
         <button className="btn btn-primary" onClick={play}>
           <PlayIcon /> {placed ? 'Play' : "Let's go"}
-        </button>
-        <button className="btn btn-soft joke-btn" onClick={joke.tell}>
-          😂 Tell me a joke
         </button>
       </div>
 
@@ -275,9 +262,7 @@ export function WorldMap() {
           })}
 
           <div className="map-monty" style={{ left: `${mx > 20 ? mx - 11 : mx + 11}%`, top: `${my + 8}%` }}>
-            <button className="monty-tap" aria-label="Tell me a joke" onClick={joke.tell}>
-              <Monty colour={child.avatar} outfit={child.outfit} expression={joke.laughing ? 'cheering' : 'happy'} size={130} title="" />
-            </button>
+            <Monty colour={child.avatar} outfit={child.outfit} expression="happy" size={130} title="" />
           </div>
         </div>
       </div>
