@@ -37,6 +37,23 @@ const SPOTS: Record<WorldId, [number, number]> = {
   'shape-space': [11, 80],
 };
 
+/** Phones held upright: the map turns on its side, islands zigzag down the screen. */
+const TALL = '(max-width: 640px) and (orientation: portrait)';
+
+function useTallMap() {
+  const [tall, setTall] = useState(() => window.matchMedia(TALL).matches);
+  useEffect(() => {
+    const m = window.matchMedia(TALL);
+    const on = () => setTall(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return tall;
+}
+
+/** A spot on the wide map, turned for the tall one: across becomes down, and the two rows become two columns. */
+const turn = ([x, y]: [number, number]): [number, number] => [18 + ((y - 30) / 50) * 64, 6 + ((x - 8) / 86) * 88];
+
 export function WorldMap() {
   const { childId } = useParams();
   const navigate = useNavigate();
@@ -45,6 +62,9 @@ export function WorldMap() {
   const [fresh, setFresh] = useState<WorldId | null>(null);
   const [chosenSea, setSea] = useState<SeaId | null>(null);
   const greeted = useRef(false);
+  const tall = useTallMap();
+  const scroller = useRef<HTMLDivElement>(null);
+  const spot = (id: WorldId) => (tall ? turn(SPOTS[id]) : SPOTS[id]);
 
   const mastery = progress?.mastery ?? {};
   const year = child?.schoolYear ?? 1;
@@ -52,6 +72,13 @@ export function WorldMap() {
   const target = selected ?? suggestedWorld(year, mastery);
   const lampLit = progress?.daysPlayed.includes(localDate()) ?? false;
   const sea = chosenSea ?? (placed ? worldById(target).sea : 'sunny-sea');
+
+  // On the tall map, keep the chosen island in view.
+  useEffect(() => {
+    if (!tall || !child) return;
+    const el = scroller.current?.querySelector<HTMLElement>('.island.selected') ?? scroller.current?.querySelector<HTMLElement>('.island');
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [tall, target, sea, child]);
 
   const bubbleText = !placed
     ? line('firstWorld')
@@ -109,7 +136,7 @@ export function WorldMap() {
 
   const ordered = WORLDS.filter((w) => w.sea === sea).sort((a, b) => a.unlockOrder - b.unlockOrder);
   const here = placed && worldById(target).sea === sea ? target : ordered[0].id;
-  const [mx, my] = SPOTS[here];
+  const [mx, my] = spot(here);
   const seaInfo = SEAS.find((x) => x.id === sea)!;
   const otherSea = SEAS.find((x) => x.id !== sea)!;
   const firstOther = WORLDS.filter((w) => w.sea === otherSea.id).sort((a, b) => a.unlockOrder - b.unlockOrder)[0];
@@ -139,8 +166,8 @@ export function WorldMap() {
           Hi {child.nickname}!
         </div>
         <span className="spacer" />
-        <span className="pill">
-          <LampIcon lit={lampLit} /> {lampLit ? "Today's lamp is lit!" : "Today's lamp: not lit yet"}
+        <span className="pill lamp-pill">
+          <LampIcon lit={lampLit} /> <span className="pill-words">{lampLit ? "Today's lamp is lit!" : "Today's lamp: not lit yet"}</span>
         </span>
         <span className="pill" aria-label={`${progress ? starsToSpend(progress) : 0} stars to spend`}>
           <StarIcon /> {progress ? starsToSpend(progress) : 0}
@@ -189,13 +216,13 @@ export function WorldMap() {
         </button>
       </div>
 
-      <div className="map-scroll">
-        <div className="map">
+      <div className="map-scroll" ref={scroller}>
+        <div className={tall ? 'map tall' : 'map'}>
           <svg className="map-paths" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
             {ordered.slice(1).map((w, i) => {
               const prev = ordered[i];
-              const [x1, y1] = SPOTS[prev.id];
-              const [x2, y2] = SPOTS[w.id];
+              const [x1, y1] = spot(prev.id);
+              const [x2, y2] = spot(w.id);
               const open = isWorldUnlocked(w.id, year, mastery) && placed;
               return (
                 <line
@@ -219,16 +246,19 @@ export function WorldMap() {
             [70, 26],
             [50, 92],
             [88, 90],
-          ].map(([x, y]) => (
+          ].map(([wx, wy]) => {
+            const [x, y] = tall ? turn([wx, wy]) : [wx, wy];
+            return (
             <svg key={`${x}-${y}`} className="wave" style={{ left: `${x}%`, top: `${y}%` }} viewBox="0 0 56 14" aria-hidden>
               <path d="M2 10 Q15 0 28 7 T54 5" stroke="white" strokeWidth="4" fill="none" strokeLinecap="round" />
             </svg>
-          ))}
+            );
+          })}
 
           {ordered.map((w) => {
             const open = placed ? isWorldUnlocked(w.id, year, mastery) : w.unlockOrder === 1;
             const stars = worldStars(w.id, year, mastery);
-            const [x, y] = SPOTS[w.id];
+            const [x, y] = spot(w.id);
             return (
               <button
                 key={w.id}
@@ -261,8 +291,8 @@ export function WorldMap() {
             );
           })}
 
-          <div className="map-monty" style={{ left: `${mx > 20 ? mx - 11 : mx + 11}%`, top: `${my + 8}%` }}>
-            <Monty colour={child.avatar} outfit={child.outfit} expression="happy" size={130} title="" />
+          <div className="map-monty" style={tall ? { left: `${mx < 50 ? 74 : 26}%`, top: `${my + 6}%` } : { left: `${mx > 20 ? mx - 11 : mx + 11}%`, top: `${my + 8}%` }}>
+            <Monty colour={child.avatar} outfit={child.outfit} expression="happy" size={tall ? 100 : 130} title="" />
           </div>
         </div>
       </div>

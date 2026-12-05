@@ -864,3 +864,109 @@
   font-weight: 700;
   color: var(--ink-soft);
 }
+
+/* Phones held upright: the map runs down the screen (see WorldMap's TALL). */
+.map.tall {
+  min-width: 0;
+  height: auto;
+  min-height: 1250px;
+}
+.map.tall .island-disc {
+  width: 150px;
+  height: 105px;
+}
+.map.tall .island-name {
+  font-size: 0.95rem;
+  padding: 3px 12px;
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .map-page .map-scroll {
+    overflow-x: hidden;
+    overflow-y: auto;
+    margin: 0;
+  }
+  .map-page {
+    height: 100dvh;
+    min-height: 0;
+  }
+  .play-top {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .hello {
+    gap: 8px;
+    font-size: 1.4rem;
+  }
+  .hello .face {
+    display: none;
+  }
+  .play-top .pill {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .play-top .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .play-top .icon-btn svg {
+    width: 22px;
+    height: 22px;
+  }
+  /* Monty's message already says whether the lamp is lit. */
+  .play-top .lamp-pill {
+    display: none;
+  }
+  .hello {
+    white-space: nowrap;
+  }
+  .map-talk-text {
+    flex-basis: 0;
+  }
+  .sea-title strong {
+    font-size: 1.3rem;
+  }
+  .sea-title span {
+    font-size: 0.9rem;
+  }
+  .sea-switch {
+    min-height: 46px;
+    padding: 0 14px;
+    font-size: 0.95rem;
+  }
+  .map-talk {
+    padding: 10px 14px;
+  }
+  .map-talk-text {
+    font-size: 1rem;
+  }
+  /* The question screen's top row: home, title and dots, stars. */
+  .game-top {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .game-top .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .game-top .pill {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .game-title {
+    font-size: 0.9rem;
+  }
+  .dots {
+    gap: 5px;
+  }
+  .dots span {
+    width: 14px;
+    height: 14px;
+  }
+  /* Word answers ("Rectangle", "half past 7") two to a row, so the words fit. */
+  .answers:has(.wordy) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .answer.wordy {
+    min-height: 72px;
+  }
+}
