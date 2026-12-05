@@ -280,7 +280,12 @@ export class SupabaseStore implements DataStore {
   /** A saved ElevenLabs clip for one sentence (made on first use by the `voice` function). */
   async voiceClip(sentence: string, voice: VoiceId, named: boolean): Promise<string | null> {
     const { data, error } = await this.db.functions.invoke('voice', { body: { text: sentence, voice, named } });
-    if (error) throw error;
+    if (error) {
+      // Say why in the browser console, to help set ElevenLabs up.
+      const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+      console.warn('Monty voice: using the device voice because', body?.reason ?? body?.error ?? error.message);
+      throw error;
+    }
     return (data as { url: string | null }).url;
   }
 

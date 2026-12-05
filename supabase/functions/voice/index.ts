@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
     const limit = Number(Deno.env.get('VOICE_DAILY_LIMIT') ?? 400);
     const { data: used, error: usageError } = await db.rpc('bump_voice_usage', { p_parent: parentId });
     if (usageError) throw usageError;
-    if (Number(used) > limit) return json({ url: null, reason: 'daily limit' }, 429);
+    if (Number(used) > limit) return json({ url: null, reason: `daily limit of ${limit} new clips reached` }, 429);
 
     const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_64`, {
       method: 'POST',
@@ -84,8 +84,17 @@ Deno.serve(async (req) => {
       }),
     });
     if (!res.ok) {
-      console.error('ElevenLabs error', res.status, (await res.text()).slice(0, 300));
-      return json({ url: null }, 502);
+      const body = (await res.text()).slice(0, 500);
+      console.error('ElevenLabs error', res.status, body);
+      // ElevenLabs explains itself in detail.status / detail.message (e.g. voice_not_found, quota_exceeded).
+      let why = body;
+      try {
+        const d = JSON.parse(body).detail;
+        why = typeof d === 'string' ? d : [d?.status, d?.message].filter(Boolean).join(': ');
+      } catch {
+        // not JSON
+      }
+      return json({ url: null, reason: `ElevenLabs said ${res.status}: ${why}` }, 502);
     }
 
     const audio = new Uint8Array(await res.arrayBuffer());
@@ -94,6 +103,7 @@ Deno.serve(async (req) => {
     return json({ url: await link() });
   } catch (e) {
     console.error(e);
-    return json({ url: null }, 500);
+    // e.g. "Missing secret ELEVENLABS_API_KEY", or a bucket that doesn't exist yet (run 0004 and 0005).
+    return json({ url: null, reason: (e as Error).message ?? 'unknown error' }, 500);
   }
 });

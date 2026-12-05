@@ -17,7 +17,7 @@ export function VoicePicker({ value, onChange, colour, nickname }: { value: Voic
           aria-checked={value === v.id}
           onClick={() => {
             onChange(v.id);
-            say(voiceSample(v.id, nickname), { voice: v.id, names: [nickname.trim()] });
+            say(voiceSample(v.id, nickname), { voice: v.id, names: [nickname.trim()], patience: 12000 });
           }}
         >
           <Monty colour={colour} size={36} title="" />

@@ -150,7 +150,7 @@ function deviceSay(text: string, voice: VoiceId, myTurn: number): Promise<void> 
 }
 
 /** Says a line. Resolves when Monty has finished (or straight away when muted). */
-export async function say(text: string, options: { voice?: VoiceId; names?: string[] } = {}): Promise<void> {
+export async function say(text: string, options: { voice?: VoiceId; names?: string[]; patience?: number } = {}): Promise<void> {
   stop();
   const myTurn = turn;
   const voice = options.voice ?? currentVoice;
@@ -163,7 +163,8 @@ export async function say(text: string, options: { voice?: VoiceId; names?: stri
 
   if (usable) {
     // Ask for every sentence at once; if they aren't all ready quickly, use the device voice.
-    const urls = await Promise.race([Promise.all(sentences.map((s) => clip(s, voice, hasName(s, names)))), wait(2500)]);
+    // (A brand-new sentence takes ElevenLabs a few seconds; after that it's instant.)
+    const urls = await Promise.race([Promise.all(sentences.map((s) => clip(s, voice, hasName(s, names)))), wait(options.patience ?? 2500)]);
     if (myTurn !== turn) return;
     if (urls && urls.every(Boolean)) {
       for (let i = 0; i < urls.length; i++) {
