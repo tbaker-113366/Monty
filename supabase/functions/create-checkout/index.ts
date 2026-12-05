@@ -1,4 +1,6 @@
 // Starts the 14-day free trial: a Stripe Checkout page for the chosen plan.
+// Testing: with the SKIP_PAYMENT secret set to "true", no payment page is shown; the trial is
+// recorded straight away, as the Stripe webhook would, and the parent carries on.
 import { admin, callerId, cors, env, json, siteUrl, stripe } from '../_shared/clients.ts';
 
 Deno.serve(async (req) => {
@@ -10,6 +12,17 @@ Deno.serve(async (req) => {
     if (plan !== 'monthly' && plan !== 'yearly') return json({ error: 'Unknown plan' }, 400);
 
     const db = admin();
+
+    if (Deno.env.get('SKIP_PAYMENT') === 'true') {
+      const { data: me, error: meError } = await db.from('parents').select('trial_started_at').eq('id', parentId).single();
+      if (meError) throw meError;
+      const { error: skipError } = await db
+        .from('parents')
+        .update({ plan, trial_started_at: me.trial_started_at ?? new Date().toISOString(), subscription_status: 'trialing' })
+        .eq('id', parentId);
+      if (skipError) throw skipError;
+      return json({ url: restart ? '/app/parent?checkout=done' : '/app/setup?checkout=done' });
+    }
     const { data: parent, error } = await db.from('parents').select('email, stripe_customer_id, trial_started_at').eq('id', parentId).single();
     if (error) throw error;
 
