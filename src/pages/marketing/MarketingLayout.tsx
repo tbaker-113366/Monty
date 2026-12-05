@@ -28,6 +28,7 @@ export function MarketingLayout({ children, title }: { children: ReactNode; titl
         <span>© {new Date().getFullYear()} Monty</span>
         <Link to="/privacy">Privacy</Link>
         <Link to="/terms">Terms</Link>
+        <Link to="/delete-account">Delete your account</Link>
       </footer>
     </div>
   );

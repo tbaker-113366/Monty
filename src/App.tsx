@@ -4,7 +4,7 @@ import { pageview } from './lib/analytics';
 import { isApp } from './lib/platform';
 import { FamilyProvider, useFamily } from './lib/family';
 import { Home } from './pages/marketing/Home';
-import { Privacy, Terms } from './pages/marketing/Legal';
+import { DeleteAccount, Privacy, Terms } from './pages/marketing/Legal';
 
 // A password reset link that lands on another page (an old email, a changed address) still opens
 // the "choose a new password" screen. The sign-in details stay in the # part for Supabase to read.
@@ -70,6 +70,7 @@ export default function App() {
           <Route path="/" element={isApp ? <Navigate to="/app" replace /> : <Home />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
+          <Route path="/delete-account" element={<DeleteAccount />} />
 
           {/* The app */}
           <Route path="/app" element={<AppEntry />} />

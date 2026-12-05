@@ -48,3 +48,42 @@ export function Terms() {
     </MarketingLayout>
   );
 }
+
+/** How to delete a Monty account. Google Play asks for this page, outside the app. */
+export function DeleteAccount() {
+  return (
+    <MarketingLayout title="Delete your account">
+      <article className="mk-legal">
+        <h1>Delete your Monty account</h1>
+        <p>You can delete your Monty account and all of your family's data yourself, at any time, in the Monty app or on this website.</p>
+        <h2>How to delete it</h2>
+        <ol>
+          <li>
+            Open the Monty app, or <a href="/app">sign in on this website</a>.
+          </li>
+          <li>Tap the padlock at the top of the map to open the grown-ups area, and enter your parent PIN.</li>
+          <li>
+            Under <strong>Account</strong>, tap <strong>Delete account</strong>, then confirm twice.
+          </li>
+        </ol>
+        <p>
+          It happens straight away. If you can't sign in, first use <a href="/app/forgot-password">Forgot your password?</a> to get back in.
+        </p>
+        <h2>What is deleted</h2>
+        <p>
+          Everything: your sign-in and email address, your children's profiles (nickname, school year), all their answers, progress, stickers and reports, your weekly check-ins, and the recordings of Monty saying
+          your children's names. Any subscription is cancelled.
+        </p>
+        <h2>What is kept</h2>
+        <p>
+          Nothing in Monty itself. Backups made before you deleted your account are kept for up to 7 days, then gone. If you ever paid by card, Stripe keeps the payment records the law requires; we never see your
+          card.
+        </p>
+        <h2>Deleting your child's data but keeping your account</h2>
+        <p>
+          In the grown-ups area, <strong>Delete children's data</strong> removes your children's profiles and progress but keeps your sign-in.
+        </p>
+      </article>
+    </MarketingLayout>
+  );
+}
