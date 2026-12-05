@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { Avatar } from '../lib/data/types';
 import { lookOf } from '../lib/rewards';
+import { FriendArt } from './Friend';
 
 export type Expression = 'happy' | 'thinking' | 'cheering' | 'encouraging';
 /** Monty's look: item ids from src/lib/rewards.ts, e.g. "party-hat,stripy-jumper". */
@@ -30,11 +31,13 @@ export function Monty({ expression = 'happy', colour = 'blue', outfit = 'none', 
   const armsUp = expression === 'cheering';
   const ink = '#1f2340';
   const look = lookOf(outfit);
+  // A friend from the shop stands on Monty's right, so the picture gets wider.
+  const wide = look.friend ? 284 : 200;
   const clipId = `monty-body-${useId().replace(/:/g, '')}`;
   return (
     <svg
-      viewBox="0 0 200 220"
-      width={size}
+      viewBox={`0 0 ${wide} 220`}
+      width={typeof size === 'number' ? (size * wide) / 200 : size}
       height={typeof size === 'number' ? size * 1.1 : undefined}
       className={className}
       role="img"
@@ -94,6 +97,12 @@ export function Monty({ expression = 'happy', colour = 'blue', outfit = 'none', 
       <Mouth expression={expression} ink={ink} />
       <Accessory id={look.accessory} ink={ink} />
       <Hat id={look.hat} ink={ink} />
+      {look.friend && (
+        <g transform="translate(196 110)">
+          <ellipse cx="40" cy="96" rx="30" ry="5" fill={ink} opacity="0.1" />
+          <FriendArt id={look.friend} />
+        </g>
+      )}
     </svg>
   );
 }

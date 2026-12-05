@@ -14,8 +14,8 @@ import '../../components/ui.css';
 import './play.css';
 
 /**
- * Monty's shop: spend stars earned by playing on hats, tops, accessories and celebration
- * dances. Monty wears one of each kind at a time. No real money, nothing random, and no
+ * Monty's shop: spend stars earned by playing on hats, tops, accessories, friends and
+ * celebration dances. Monty has one of each kind at a time. No real money, nothing random, and no
  * "only today" pressure. Things won by playing (the grad cap and crown) are here too.
  */
 export function Shop() {
@@ -68,7 +68,7 @@ export function Shop() {
       await store.grantRewards(child.id, [{ type: 'outfit', id: trying.id }]);
       await put(withItem(child.outfit, trying.slot, trying.id));
       await reload();
-      say(line('shopBought'));
+      say(line(trying.slot === 'friend' ? 'shopFriend' : 'shopBought'));
       if (trying.slot === 'celebration') showDance(trying.id);
     } finally {
       setBusy(false);
@@ -126,7 +126,7 @@ export function Shop() {
                     <span className="shop-note">Monty does this dance for 3 right in a row!</span>
                   ) : (
                     <button className="btn btn-outline" onClick={() => put(withItem(child.outfit, trying.slot, null))}>
-                      Take it off
+                      {trying.slot === 'friend' ? 'Bye for now' : 'Take it off'}
                     </button>
                   )
                 ) : (
@@ -137,7 +137,7 @@ export function Shop() {
                       say(line('shopBought'));
                     }}
                   >
-                    {trying.slot === 'celebration' ? 'Use this dance' : 'Wear it'}
+                    {trying.slot === 'celebration' ? 'Use this dance' : trying.slot === 'friend' ? 'Bring them along' : 'Wear it'}
                   </button>
                 )
               ) : !trying.price ? (
@@ -175,7 +175,7 @@ export function Shop() {
               <strong>{item.name}</strong>
               <span className="shop-price">
                 {wearing(item) ? (
-                  item.slot === 'celebration' ? 'Using it' : 'Wearing'
+                  item.slot === 'celebration' ? 'Using it' : item.slot === 'friend' ? 'With Monty' : 'Wearing'
                 ) : has(item.id) ? (
                   'Yours!'
                 ) : item.price ? (

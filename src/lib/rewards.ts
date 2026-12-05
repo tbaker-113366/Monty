@@ -35,7 +35,7 @@ export const STICKERS: { id: StickerId; name: string }[] = [
 /** Anything Monty can wear, or a celebration dance. */
 export type OutfitId = string;
 
-export type Slot = 'hat' | 'top' | 'accessory' | 'celebration';
+export type Slot = 'hat' | 'top' | 'accessory' | 'friend' | 'celebration';
 
 export interface Item {
   id: string;
@@ -77,6 +77,15 @@ export const ITEMS: Item[] = [
   { id: 'medal', name: 'Gold medal', slot: 'accessory', price: 40 },
   { id: 'heart-glasses', name: 'Heart glasses', slot: 'accessory', price: 45 },
   { id: 'headphones', name: 'Headphones', slot: 'accessory', price: 60 },
+  // Friends: stand next to Monty everywhere and join in the dances
+  { id: 'puppy', name: 'Puppy', slot: 'friend', price: 40 },
+  { id: 'kitten', name: 'Kitten', slot: 'friend', price: 40 },
+  { id: 'bunny', name: 'Bunny', slot: 'friend', price: 45 },
+  { id: 'penguin', name: 'Penguin', slot: 'friend', price: 50 },
+  { id: 'owl', name: 'Owl', slot: 'friend', price: 55 },
+  { id: 'robot', name: 'Robot', slot: 'friend', price: 65 },
+  { id: 'unicorn', name: 'Unicorn', slot: 'friend', price: 80 },
+  { id: 'dragon', name: 'Dragon', slot: 'friend', price: 90 },
   // Celebrations: Monty's dance for 3 right in a row
   { id: 'hop', name: 'Happy hop', slot: 'celebration', price: 0, rule: 'Monty knows this one' },
   { id: 'spin', name: 'Spin around', slot: 'celebration', price: 25 },
@@ -93,6 +102,7 @@ export const SLOTS: { slot: Slot; name: string }[] = [
   { slot: 'hat', name: 'Hats' },
   { slot: 'top', name: 'Tops' },
   { slot: 'accessory', name: 'Accessories' },
+  { slot: 'friend', name: 'Friends' },
   { slot: 'celebration', name: 'Celebrations' },
 ];
 

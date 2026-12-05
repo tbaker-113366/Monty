@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { IslandArt } from '../../components/Islands';
 import { Monty } from '../../components/Monty';
 import { BookIcon, LampIcon, LockIcon, PlayIcon, ShopIcon, StarIcon } from '../../components/icons';
 import { starsToSpend } from '../../lib/rewards';
@@ -173,7 +174,7 @@ export function WorldMap() {
                       ))}
                     </span>
                   )}
-                  <span className="inner">{w.badge}</span>
+                  <IslandArt id={w.id} />
                   {!open && (
                     <span className="island-lock">
                       <LockIcon />

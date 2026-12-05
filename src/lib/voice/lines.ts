@@ -29,6 +29,7 @@ export const LINES = {
   outfit: ['And look, a new outfit for me!'],
   shopHello: ['Welcome to my shop! Tap something to try it on.'],
   shopBought: ['Thank you! I love it!', 'Ooh, it fits perfectly!'],
+  shopFriend: ['Yay, a new friend! Hello!', 'Hooray! Now we can play together!'],
   shopSave: ['Keep playing to earn more stars for this one.'],
   breakTime: ["My brain's full of numbers! Let's stop for today."],
 } as const;
