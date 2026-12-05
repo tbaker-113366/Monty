@@ -1,6 +1,5 @@
 import { siteUrl } from '../platform';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { DEFAULT_VOICE, VOICE_IDS, type VoiceId } from '../voice/voices';
 import type { Mastery } from '../engine';
 import type { OutfitId, Reward } from '../rewards';
 import type { Year } from '../content/types';
@@ -116,7 +115,7 @@ export class SupabaseStore implements DataStore {
     const parentId = await this.userId();
     const { data, error } = await this.db
       .from('children')
-      .insert({ parent_id: parentId, nickname: c.nickname, school_year: c.schoolYear, avatar: c.avatar, voice: c.voice })
+      .insert({ parent_id: parentId, nickname: c.nickname, school_year: c.schoolYear, avatar: c.avatar })
       .select()
       .single();
     if (error) throw error;
@@ -273,19 +272,15 @@ export class SupabaseStore implements DataStore {
     if (error) throw error;
   }
 
-  async setChildVoice(childId: string, voice: VoiceId) {
-    const { error } = await this.db.from('children').update({ voice }).eq('id', childId);
-    if (error) throw error;
-  }
-
   /** A saved ElevenLabs clip for one sentence (made on first use by the `voice` function). */
-  async voiceClip(sentence: string, voice: VoiceId, named: boolean): Promise<string | null> {
-    const { data, error } = await this.db.functions.invoke('voice', { body: { text: sentence, voice, named } });
+  async voiceClip(sentence: string, named = false): Promise<string | null> {
+    const { data, error } = await this.db.functions.invoke('voice', { body: { text: sentence, named } });
     if (error) {
       // Say why in the browser console, to help set ElevenLabs up.
       const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
-      console.warn('Monty voice: using the device voice because', body?.reason ?? body?.error ?? error.message);
-      throw error;
+      const why: string = body?.reason ?? body?.error ?? voiceSetupHint(error.message);
+      console.warn('Monty voice: using the device voice because', why);
+      throw new Error(why);
     }
     return (data as { url: string | null }).url;
   }
@@ -350,7 +345,6 @@ function toChild(row: Record<string, unknown>): Child {
     schoolYear: row.school_year as Year,
     avatar: row.avatar as Avatar,
     outfit: ((row.outfit as string) ?? 'none') as OutfitId,
-    voice: VOICE_IDS.includes(row.voice as VoiceId) ? (row.voice as VoiceId) : DEFAULT_VOICE,
     placedAt: (row.placed_at as string) ?? null,
     createdAt: row.created_at as string,
   };
@@ -369,4 +363,11 @@ function toAttempt(r: any): AttemptRow {
     mistakeTag: r.mistake_tag,
     createdAt: r.created_at,
   };
+}
+
+/** Supabase's own messages when the function call never reached ElevenLabs, in plain English. */
+function voiceSetupHint(message: string) {
+  if (/Failed to send|fetch|404|not found/i.test(message))
+    return `the "voice" function isn't deployed to Supabase yet (${message})`;
+  return message;
 }

@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Monty } from '../../components/Monty';
-import { VoicePicker } from '../../components/VoicePicker';
 import { BinIcon, ChatCheckIcon, LockIcon, PersonIcon, PlayIcon, ShieldIcon, SpeakerIcon, TimerIcon } from '../../components/icons';
 import { InfoItem, PinPad, SetupHeader } from '../../components/ui';
 import type { Year } from '../../lib/content/types';
@@ -10,7 +9,6 @@ import { hashPin } from '../../lib/data/util';
 import { track, trackOnce } from '../../lib/analytics';
 import { isApp } from '../../lib/platform';
 import { useFamily } from '../../lib/family';
-import { DEFAULT_VOICE, type VoiceId } from '../../lib/voice/voices';
 import { ConfirmEmailNote, ProviderButtons } from './SignIn';
 
 type Step = 1 | 2 | 3 | 4 | 5;
@@ -206,7 +204,6 @@ function ChildStep({ onBack, onDone }: StepProps) {
   const [nickname, setNickname] = useState('');
   const [year, setYear] = useState<Year>(1);
   const [avatar, setAvatar] = useState<Avatar>(() => AVATARS.find((a) => !children.some((c) => c.avatar === a)) ?? 'blue');
-  const [voice, setVoice] = useState<VoiceId>(DEFAULT_VOICE);
   const [error, setError] = useState<string | null>(null);
   const full = children.length >= 3;
 
@@ -218,7 +215,7 @@ function ChildStep({ onBack, onDone }: StepProps) {
       return false;
     }
     if (full) return true;
-    await store.addChild({ nickname: name.slice(0, 20), schoolYear: year, avatar, voice });
+    await store.addChild({ nickname: name.slice(0, 20), schoolYear: year, avatar });
     track('child_added', { school_year: year, children: children.length + 1 });
     await refresh();
     setNickname('');
@@ -273,13 +270,6 @@ function ChildStep({ onBack, onDone }: StepProps) {
               </div>
               <p className="fineprint" style={{ textAlign: 'left', marginTop: 6 }}>
                 This is how they'll find their game on a shared device.
-              </p>
-            </div>
-            <div>
-              <span className="field-label">Is their Monty a girl or a boy?</span>
-              <VoicePicker value={voice} onChange={setVoice} colour={avatar} nickname={nickname} />
-              <p className="fineprint" style={{ textAlign: 'left', marginTop: 6 }}>
-                Tap one to hear it. They can change it later in their sticker book.
               </p>
             </div>
           </>

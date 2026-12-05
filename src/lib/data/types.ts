@@ -1,5 +1,4 @@
 import type { Mastery } from '../engine';
-import type { VoiceId } from '../voice/voices';
 import type { MistakeTag, Year } from '../content/types';
 import type { OutfitId, Reward } from '../rewards';
 import type { ReportFacts } from '../../../supabase/functions/_shared/report.ts';
@@ -36,8 +35,6 @@ export interface Child {
   schoolYear: Year;
   avatar: Avatar;
   outfit: OutfitId;
-  /** Which voice their Monty speaks with. */
-  voice: VoiceId;
   placedAt: string | null;
   createdAt: string;
 }
@@ -94,7 +91,6 @@ export interface NewChild {
   nickname: string;
   schoolYear: Year;
   avatar: Avatar;
-  voice: VoiceId;
 }
 
 /** Everything the app reads and writes. Two back ends: Supabase, or this device only. */
@@ -128,7 +124,8 @@ export interface DataStore {
   recentAttempts(childId: string, limit: number): Promise<AttemptRow[]>;
   grantRewards(childId: string, rewards: Reward[]): Promise<void>;
   setOutfit(childId: string, outfit: OutfitId): Promise<void>;
-  setChildVoice(childId: string, voice: VoiceId): Promise<void>;
+  /** A saved ElevenLabs clip of one of Monty's lines. Throws with a plain reason when there isn't one. */
+  voiceClip(sentence: string, named?: boolean): Promise<string | null>;
   /** Finished games and answers since a time, for the weekly report. */
   weekActivity(childId: string, sinceIso: string): Promise<WeekActivity>;
   /** The last Sunday report, if one has been made (online only). */

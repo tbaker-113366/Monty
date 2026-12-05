@@ -116,6 +116,9 @@ function Dashboard() {
               {muted ? 'Turn sound on' : 'Turn sound off'}
             </button>
           </Row>
+          <Row label="Test Monty's voice">
+            <VoiceTest />
+          </Row>
           <Row label="Plan">
             <span>
               {parent?.pilot ? 'Pilot family · free during the pilot' : parent?.plan === 'yearly' ? 'Yearly, £59' : 'Monthly, £7.99'}
@@ -305,6 +308,34 @@ function CheckIn() {
 }
 
 const STATUS = { none: 'not started', trialing: 'free trial', active: 'active', cancelled: 'cancelled' } as const;
+
+/** Asks the `voice` function for a clip and plays it, so a grown-up can see whether ElevenLabs is working, and why not. */
+function VoiceTest() {
+  const [state, setState] = useState<{ busy?: boolean; ok?: boolean; text?: string }>({});
+  const run = async () => {
+    setState({ busy: true, text: 'Asking ElevenLabs… (a new line can take a few seconds)' });
+    try {
+      const url = await store.voiceClip("Hello! I'm Monty. Let's get counting!");
+      if (!url) throw new Error('no clip came back');
+      await new Audio(url).play();
+      setState({ ok: true, text: "ElevenLabs is working: that's Monty's voice." });
+    } catch (e) {
+      setState({ ok: false, text: `Not working: ${(e as Error).message}. Monty uses the device's own voice until this is fixed.` });
+    }
+  };
+  return (
+    <>
+      <button className="btn btn-outline" onClick={run} disabled={state.busy}>
+        Play a test line
+      </button>
+      {state.text && (
+        <p className={state.ok === false ? 'error' : 'fineprint'} role="status" style={{ textAlign: 'left', marginTop: 6 }}>
+          {state.text}
+        </p>
+      )}
+    </>
+  );
+}
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (

@@ -1,22 +1,21 @@
 /**
  * Monty's voice. With ElevenLabs set up (see README), each sentence plays as a saved clip in the
- * child's chosen voice. Otherwise, or if a clip is slow or fails, the device's built-in
+ * Monty's voice (Tom). Otherwise, or if a clip is slow or fails, the device's built-in
  * text-to-speech says it instead. A sentence with a child's nickname in it is made and kept
  * privately for that family; every other sentence is shared by everyone.
  */
 import { hasName, voiceSentences, VOICE_ALLOWED, VOICE_MAX_CHARS } from '../../../supabase/functions/_shared/voiceText.ts';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { isApp } from '../platform';
-import { DEFAULT_VOICE, voiceById, type VoiceId } from './voices';
+import { MONTY_VOICE } from './voices';
 
-/** Fetches a clip's URL for one sentence in one voice; null if there isn't one. Set by the data layer. */
-export type ClipSource = (sentence: string, voice: VoiceId, named: boolean) => Promise<string | null>;
+/** Fetches a clip's URL for one sentence; null if there isn't one. Set by the data layer. */
+export type ClipSource = (sentence: string, named: boolean) => Promise<string | null>;
 
 let clipSource: ClipSource | null = null;
 let clipFailures = 0;
 const clips = new Map<string, Promise<string | null>>();
 let privateWords: string[] = [];
-let currentVoice: VoiceId = DEFAULT_VOICE;
 
 let preferred: SpeechSynthesisVoice | null = null;
 let muted = typeof localStorage !== 'undefined' && localStorage.getItem('monty.muted') === '1';
@@ -66,11 +65,6 @@ export function setPrivateWords(words: string[]) {
   privateWords = words.filter(Boolean);
 }
 
-/** The voice of the child who is playing. */
-export function setVoice(voice: VoiceId | null | undefined) {
-  currentVoice = voice ?? DEFAULT_VOICE;
-}
-
 /** Maths symbols read badly aloud; say them the way a teacher would. */
 export function speakable(text: string) {
   return text
@@ -93,11 +87,11 @@ export function stop() {
   cancelClip?.(); // let anyone waiting on the old line carry on
 }
 
-function clip(sentence: string, voice: VoiceId, named: boolean) {
-  const key = `${voice}|${sentence}`;
+function clip(sentence: string, named: boolean) {
+  const key = sentence;
   let p = clips.get(key);
   if (!p) {
-    p = clipSource!(sentence, voice, named)
+    p = clipSource!(sentence, named)
       .then((url) => {
         if (url) clipFailures = 0;
         return url;
@@ -135,9 +129,9 @@ function playUrl(url: string, myTurn: number): Promise<boolean> {
   });
 }
 
-function deviceSay(text: string, voice: VoiceId, myTurn: number): Promise<void> {
+function deviceSay(text: string, myTurn: number): Promise<void> {
   if (myTurn !== turn) return Promise.resolve();
-  const shape = voiceById(voice);
+  const shape = MONTY_VOICE;
   // In the app, the phone's own text-to-speech (Android's web view has no speech of its own).
   if (isApp) {
     return TextToSpeech.speak({ text: speakable(text), lang: 'en-GB', rate: shape.rate, pitch: shape.pitch, volume: 1, category: 'playback' }).catch(() => {});
@@ -158,10 +152,9 @@ function deviceSay(text: string, voice: VoiceId, myTurn: number): Promise<void> 
 }
 
 /** Says a line. Resolves when Monty has finished (or straight away when muted). */
-export async function say(text: string, options: { voice?: VoiceId; names?: string[]; patience?: number } = {}): Promise<void> {
+export async function say(text: string, options: { names?: string[]; patience?: number } = {}): Promise<void> {
   stop();
   const myTurn = turn;
-  const voice = options.voice ?? currentVoice;
   if (muted || !text) return;
 
   const names = [...privateWords, ...(options.names ?? [])];
@@ -172,18 +165,18 @@ export async function say(text: string, options: { voice?: VoiceId; names?: stri
   if (usable) {
     // Ask for every sentence at once; if they aren't all ready quickly, use the device voice.
     // (A brand-new sentence takes ElevenLabs a few seconds; after that it's instant.)
-    const urls = await Promise.race([Promise.all(sentences.map((s) => clip(s, voice, hasName(s, names)))), wait(options.patience ?? 2500)]);
+    const urls = await Promise.race([Promise.all(sentences.map((s) => clip(s, hasName(s, names)))), wait(options.patience ?? 2500)]);
     if (myTurn !== turn) return;
     if (urls && urls.every(Boolean)) {
       for (let i = 0; i < urls.length; i++) {
         const ok = await playUrl(urls[i]!, myTurn);
         if (myTurn !== turn) return;
-        if (!ok) return deviceSay(sentences.slice(i).join(' '), voice, myTurn);
+        if (!ok) return deviceSay(sentences.slice(i).join(' '), myTurn);
       }
       return;
     }
   }
-  return deviceSay(text, voice, myTurn);
+  return deviceSay(text, myTurn);
 }
 
 export const isMuted = () => muted;

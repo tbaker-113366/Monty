@@ -48,39 +48,38 @@ beforeAll(async () => {
 });
 
 describe('Monty’s ElevenLabs voice', () => {
-  it('plays one clip per sentence, in order, in the chosen voice; named sentences are private', async () => {
+  it('plays one clip per sentence, in order; named sentences are private', async () => {
     const asked: string[] = [];
-    voice.setClipSource(async (s, v, named) => {
-      asked.push(`${v}${named ? ' (private)' : ''}: ${s}`);
-      return `https://clips/${v}/${encodeURIComponent(s)}`;
+    voice.setClipSource(async (s, named) => {
+      asked.push(`${named ? '(private) ' : ''}${s}`);
+      return `https://clips/${encodeURIComponent(s)}`;
     });
     voice.setPrivateWords(['Sam']);
-    voice.setVoice('boy');
     played.length = spoken.length = 0;
     await voice.say('Hi Sam! Ready to play?');
-    expect(asked).toEqual(['boy (private): Hi Sam!', 'boy: Ready to play?']);
-    expect(played).toEqual(['https://clips/boy/Hi%20Sam!', 'https://clips/boy/Ready%20to%20play%3F']);
+    expect(asked).toEqual(['(private) Hi Sam!', 'Ready to play?']);
+    expect(played).toEqual(['https://clips/Hi%20Sam!', 'https://clips/Ready%20to%20play%3F']);
     expect(spoken).toEqual([]);
   });
 
   it('treats a nickname that is still being typed as private too', async () => {
     const asked: string[] = [];
-    voice.setClipSource(async (s, _v, named) => {
+    voice.setClipSource(async (s, named) => {
       asked.push(`${named ? 'private' : 'shared'}: ${s}`);
       return 'https://clips/x';
     });
-    await voice.say("Hey Boris! I'm Monty.", { voice: 'boy', names: ['Boris'] });
+    await voice.say("Hey Boris! I'm Monty.", { names: ['Boris'] });
     expect(asked).toEqual(['private: Hey Boris!', "shared: I'm Monty."]);
   });
 
   it('reuses clips it already has', async () => {
     let calls = 0;
-    voice.setClipSource(async (s, v) => {
+    voice.setClipSource(async (s) => {
       calls += 1;
-      return `https://clips/${v}/${s}`;
+      return `https://clips/${s}`;
     });
-    await voice.say('Brilliant!', { voice: 'girl' });
-    await voice.say('Brilliant!', { voice: 'girl' });
+    await voice.say('Brilliant!');
+    await voice.say('Brilliant!');
     expect(calls).toBe(1);
   });
 
@@ -90,7 +89,7 @@ describe('Monty’s ElevenLabs voice', () => {
       asked.push(s);
       return 'https://clips/x';
     });
-    await voice.say('What is 8 + 5?', { voice: 'girl' });
+    await voice.say('What is 8 + 5?');
     expect(asked).toEqual(['What is 8 add 5?']);
   });
 
@@ -99,7 +98,7 @@ describe('Monty’s ElevenLabs voice', () => {
       throw new Error('offline');
     });
     spoken.length = 0;
-    await voice.say('Amazing work, Sam.', { voice: 'girl' });
+    await voice.say('Amazing work, Sam.');
     expect(spoken).toEqual(['Amazing work, Sam.']);
   });
 });

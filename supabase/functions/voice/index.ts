@@ -5,22 +5,16 @@
 //   in that parent's folder, and is played through a link that expires after an hour.
 // { forget: true } deletes the parent's named clips (used by "Delete all data").
 //
-// Secrets: ELEVENLABS_API_KEY. Optional: ELEVENLABS_VOICES to swap the voices, as JSON like
-// {"girl":"<voice id>","boy":"<voice id>"}; ELEVENLABS_MODEL (default eleven_multilingual_v2);
+// Secrets: ELEVENLABS_API_KEY. Optional: ELEVENLABS_VOICE_ID to swap Monty's voice (default Tom);
+// ELEVENLABS_MODEL (default eleven_multilingual_v2);
 // VOICE_DAILY_LIMIT (new clips per parent per day, default 400).
 import { admin, callerId, cors, env, json } from '../_shared/clients.ts';
 import { VOICE_ALLOWED, VOICE_MAX_CHARS } from '../_shared/voiceText.ts';
 // Change this to make fresh clips for every line (e.g. after changing voice settings).
 const VERSION = 'v1';
 
-/** The app's voices (src/lib/voice/voices.ts) to ElevenLabs voice ids: Rachel and Tom. */
-const DEFAULT_VOICES: Record<string, string> = { girl: 'TYKLc7ViOIGE13dSZYlK', boy: 'DYkrAHD8iwork3YSUBbs' };
-
-function voiceIdFor(name: unknown): string {
-  const custom = Deno.env.get('ELEVENLABS_VOICES');
-  const map: Record<string, string> = custom ? { ...DEFAULT_VOICES, ...JSON.parse(custom) } : DEFAULT_VOICES;
-  return (typeof name === 'string' && map[name]) || map.girl;
-}
+/** Monty's one voice everywhere: Tom. */
+const TOM = 'DYkrAHD8iwork3YSUBbs';
 
 async function sha256(text: string) {
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
@@ -33,7 +27,7 @@ Deno.serve(async (req) => {
     const parentId = await callerId(req);
     if (!parentId) return json({ error: 'Sign in first' }, 401);
 
-    const { text: raw, voice, named, forget } = await req.json();
+    const { text: raw, named, forget } = await req.json();
     const db = admin();
 
     if (forget === true) {
@@ -50,7 +44,7 @@ Deno.serve(async (req) => {
     const text = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
     if (!text || text.length > VOICE_MAX_CHARS || !VOICE_ALLOWED.test(text)) return json({ error: 'Not a Monty line' }, 400);
 
-    const voiceId = voiceIdFor(voice);
+    const voiceId = Deno.env.get('ELEVENLABS_VOICE_ID') || TOM;
     const model = Deno.env.get('ELEVENLABS_MODEL') || 'eleven_multilingual_v2';
     const key = await sha256(`${VERSION}|${voiceId}|${model}|${text}`);
     const isNamed = named === true;

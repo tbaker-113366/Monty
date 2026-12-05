@@ -15,7 +15,7 @@ Phase 4 added:
 - **Go/no-go numbers** as database views (see below): GO when at least 50% of families play 4+ days a week and at least 20% say they'd pay.
 - **Cancelled plans.** When a subscription is cancelled, Monty has a rest: the child sees a friendly screen and the parent can restart the plan (no second free trial).
 - **PostHog analytics, parent journey only** (off until you add a key; see below). No cookies, no SDK, nothing from the child's screens.
-- **Monty's voice from ElevenLabs.** Each child picks a girl Monty (Rachel's voice) or a boy Monty (Tom's voice) when they're added, with a preview that says hello by name ("Hey Boris! I'm Monty. Let's get counting!"), and can change it in their sticker book. Without ElevenLabs set up, the device's own voice is used.
+- **Monty's voice from ElevenLabs.** Monty speaks in one voice everywhere: Tom. Without ElevenLabs set up, the device's own voice is used. **Grown-ups area → Settings → Test Monty's voice** plays a line and says in plain English why ElevenLabs isn't working, if it isn't.
 - **Signing out and back in.** "Forgot your password?" emails a reset link; every setup step shows who's signed in with a Sign out link; clearer sign-in errors, with "Send the link again" for unconfirmed emails.
 - **Monty dances and sings** when a child gets 3 right first time in a row: a hop-and-wiggle, floating music notes, a short tune made in the browser and a rhyme in Monty's voice. Not in the warm-up.
 - **Functions deploy from GitHub**: `.github/workflows/deploy-functions.yml` deploys every Supabase function when `supabase/functions` changes on `main`, or from Actions → Deploy Supabase functions → Run workflow. It needs the repository secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF`.
@@ -155,7 +155,7 @@ To change a pilot code, set `PILOT_CODE` again. Families who already joined stay
 
 How it works: the app sends Monty's fixed lines one sentence at a time, with maths symbols turned into words. The `voice` function makes each sentence into an MP3 once and saves it. Sentences without a name ("Ready to play?") go in the public bucket and every family reuses them, so ElevenLabs is only paid the first time a sentence is ever said. Sentences with a child's nickname ("Hi Sam!") are kept in the private bucket in that parent's folder, played through links that expire after an hour, and deleted by "Delete all data". If a clip takes longer than 2.5 seconds or fails, the device's voice says the line instead.
 
-- Voices: girl = Rachel (`TYKLc7ViOIGE13dSZYlK`), boy = Tom (`DYkrAHD8iwork3YSUBbs`). To change them without a release: `npx supabase secrets set ELEVENLABS_VOICES='{"girl":"<id>","boy":"<id>"}'`.
+- Voice: Tom (`DYkrAHD8iwork3YSUBbs`). To change it without a release: `npx supabase secrets set ELEVENLABS_VOICE_ID=<id>`.
 - Model: `eleven_multilingual_v2` by default; set `ELEVENLABS_MODEL` to change it.
 - Each family can make at most 400 new clips a day (`VOICE_DAILY_LIMIT`). Already-made clips don't count.
 - After changing voice settings in `supabase/functions/voice/index.ts`, change `VERSION` there so every line is made fresh.
