@@ -165,6 +165,20 @@ describe('worlds and sessions', () => {
     expect(isWorldUnlocked('plus-peaks', 3, {})).toBe(false);
   });
 
+  it('opens the islands one after another', () => {
+    const done = (world: string) => Object.fromEntries(SKILLS.filter((s) => s.world === world).map((s) => [s.id, MASTERED]));
+    // Counting Cove and Bond Bay done: Plus Peaks opens, but not the islands after it.
+    const m = { ...done('counting-cove'), ...done('bond-bay') };
+    expect(isWorldUnlocked('plus-peaks', 2, m)).toBe(true);
+    expect(isWorldUnlocked('times-town', 2, m)).toBe(false);
+    expect(isWorldUnlocked('clock-island', 2, m)).toBe(false);
+    // Everything up to Coin Castle done: Clock Island opens.
+    const all = { ...m, ...done('plus-peaks'), ...done('times-town'), ...done('fraction-falls'), ...done('coin-castle') };
+    expect(isWorldUnlocked('clock-island', 2, all)).toBe(true);
+    // A world a child has already started stays open.
+    expect(isWorldUnlocked('clock-island', 1, { 'ci-oclock-half': 20 })).toBe(true);
+  });
+
   it('only teaches skills up to the child’s year', () => {
     expect(frontierSkill('counting-cove', 1, { 'cc-count-20': 90, 'cc-one-more-less': 90 }).year).toBe(1);
     expect(worldStars('counting-cove', 1, { 'cc-count-20': 90, 'cc-one-more-less': 90 })).toBe(3);

@@ -14,6 +14,8 @@ export const LINES = {
   mapSuggest: ["Let's light today's lamp on {world}!"],
   mapDone: ["Today's lamp is lit! You can play more, or come back tomorrow."],
   locked: ['Keep playing to open this island!'],
+  lockedAfter: ['Play more on {world} to open this island!'],
+  unlocked: ['Hooray! A new island is open: {world}! Shall we go?', "Look! {world} is open now. Let's explore!"],
   whoIsPlaying: ["Who's playing today? Tap your Monty."],
   correct: ['Yes!', 'Brilliant!', 'You got it!', 'Super thinking!', 'Woohoo!'],
   // Monty dances and sings when a child gets 3 right in a row, first time.

@@ -4,7 +4,7 @@ import { Sticker } from '../../components/Sticker';
 import { HomeIcon, LockIcon } from '../../components/icons';
 import { store } from '../../lib/data';
 import { useFamily } from '../../lib/family';
-import { OUTFITS, SHOP, STICKERS, type OutfitId } from '../../lib/rewards';
+import { ITEMS, OUTFITS, STICKERS, lookOf, withItem, type Item } from '../../lib/rewards';
 import { useChild } from '../../lib/useChild';
 import { say } from '../../lib/voice/voice';
 import '../../components/ui.css';
@@ -23,11 +23,16 @@ export function StickerBook() {
   const owned = (type: 'sticker' | 'outfit', id: string) => progress.rewards.some((r) => r.type === type && r.id === id);
   const count = STICKERS.filter((s) => owned('sticker', s.id)).length;
 
-  const wear = async (id: OutfitId) => {
-    await store.setOutfit(child.id, id);
+  const look = lookOf(child.outfit);
+  const wear = async (item: Item | null) => {
+    // Tap what Monty is wearing to take it off; "Everyday Monty" takes everything off.
+    const next = !item ? 'none' : look[item.slot] === item.id ? withItem(child.outfit, item.slot, null) : withItem(child.outfit, item.slot, item.id);
+    await store.setOutfit(child.id, next);
     await refresh();
-    say(id === 'none' ? 'Back to my everyday look!' : 'Ooh, I love it!');
+    say(next === 'none' ? 'Back to my everyday look!' : 'Ooh, I love it!');
   };
+  // Won by playing (shown locked until won), then everything bought in the shop.
+  const wardrobe = [...OUTFITS, ...ITEMS.filter((i) => i.price > 0 && i.slot !== 'celebration' && owned('outfit', i.id))];
 
   return (
     <main className="play book">
@@ -58,20 +63,25 @@ export function StickerBook() {
 
       <h2 className="book-sub">Monty's wardrobe</h2>
       <section className="wardrobe">
-        {[...OUTFITS, ...SHOP.filter((s) => owned('outfit', s.id)).map((s) => ({ ...s, rule: 'From the shop' }))].map((o) => {
-          const unlocked = o.id === 'none' || owned('outfit', o.id);
-          const wearing = child.outfit === o.id;
+        <button className={`outfit${child.outfit === 'none' ? ' wearing' : ''}`} onClick={() => wear(null)} aria-pressed={child.outfit === 'none'}>
+          <Monty colour={child.avatar} size={110} title="" />
+          <strong>Everyday Monty</strong>
+          <span>{child.outfit === 'none' ? 'Wearing' : 'Take it all off'}</span>
+        </button>
+        {wardrobe.map((o) => {
+          const unlocked = owned('outfit', o.id);
+          const wearing = look[o.slot] === o.id;
           return (
             <button
               key={o.id}
               className={`outfit${wearing ? ' wearing' : ''}${unlocked ? '' : ' locked'}`}
               disabled={!unlocked}
-              onClick={() => wear(o.id)}
+              onClick={() => wear(o)}
               aria-pressed={wearing}
             >
               <Monty colour={child.avatar} outfit={o.id} size={110} title="" />
               <strong>{o.name}</strong>
-              <span>{unlocked ? (wearing ? 'Wearing' : 'Tap to wear') : o.rule}</span>
+              <span>{unlocked ? (wearing ? 'Wearing · tap to take off' : 'Tap to wear') : o.rule}</span>
               {!unlocked && (
                 <span className="outfit-lock">
                   <LockIcon />

@@ -87,17 +87,20 @@ export function worldProgress(world: WorldId, year: Year, mastery: Mastery) {
   return skills.reduce((sum, s) => sum + Math.min(MASTERED, mastery[s.id] ?? 0), 0) / (skills.length * MASTERED);
 }
 
+/** How much of the world before must be done (up to the child's year) to open the next. */
+export const UNLOCK_AT = 0.5;
+
 /**
- * A world opens when the world it builds on is 60% mastered (Plus Peaks after Bond
- * Bay, Fraction Falls after Times Town, the rest after Counting Cove), or once the
- * child has made a start on it.
+ * The islands open one after another, like a journey: each world opens when the one
+ * before it is half done (up to the child's year), or once the child has made a start
+ * on it.
  */
-export function isWorldUnlocked(world: WorldId, year: Year, mastery: Mastery) {
+export function isWorldUnlocked(world: WorldId, year: Year, mastery: Mastery): boolean {
   const w = WORLDS.find((x) => x.id === world)!;
   if (!w.available) return false;
   if (!w.requires) return true;
   if (skillsInWorld(world).some((s) => (mastery[s.id] ?? 0) > 0)) return true;
-  return worldProgress(w.requires, year, mastery) >= 0.6;
+  return isWorldUnlocked(w.requires, year, mastery) && worldProgress(w.requires, year, mastery) >= UNLOCK_AT;
 }
 
 /**

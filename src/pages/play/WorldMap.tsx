@@ -9,6 +9,7 @@ import { localDate } from '../../lib/data/util';
 import { isWorldUnlocked, suggestedWorld, worldStars } from '../../lib/engine';
 import { useChild } from '../../lib/useChild';
 import { line } from '../../lib/voice/lines';
+import { danceTune } from '../../lib/voice/sounds';
 import { say } from '../../lib/voice/voice';
 import '../../components/ui.css';
 import './play.css';
@@ -29,6 +30,7 @@ export function WorldMap() {
   const navigate = useNavigate();
   const { child, progress, loading } = useChild(childId);
   const [selected, setSelected] = useState<WorldId | null>(null);
+  const [fresh, setFresh] = useState<WorldId | null>(null);
   const greeted = useRef(false);
 
   const mastery = progress?.mastery ?? {};
@@ -47,6 +49,26 @@ export function WorldMap() {
     if (!child || !progress || greeted.current) return;
     greeted.current = true;
     const hello = placed ? line('greet', { name: child.nickname }) : line('hello', { name: child.nickname });
+    // An island that has opened since the last visit gets a celebration. Which islands
+    // this device has already shown is kept on the device (it is only for the fanfare).
+    const opened = placed ? WORLDS.filter((w) => isWorldUnlocked(w.id, child.schoolYear, progress.mastery)).map((w) => w.id) : [];
+    const key = `monty.opened.${child.id}`;
+    let seen: WorldId[] | null = null;
+    try {
+      seen = JSON.parse(localStorage.getItem(key) ?? 'null');
+    } catch {
+      seen = null;
+    }
+    if (placed) localStorage.setItem(key, JSON.stringify(opened));
+    // If several opened at once, celebrate the furthest one along.
+    const newOne = seen ? opened.filter((id) => !seen!.includes(id)).pop() : undefined;
+    if (newOne) {
+      setFresh(newOne);
+      setSelected(newOne);
+      danceTune('star-jump');
+      say(`${hello} ${line('unlocked', { world: worldById(newOne).name })}`);
+      return;
+    }
     say(`${hello} ${bubbleText}`);
   }, [child, progress, placed, bubbleText]);
 
@@ -57,7 +79,10 @@ export function WorldMap() {
 
   const tapIsland = (id: WorldId) => {
     if (!placed) return say(line('firstWorld'));
-    if (!isWorldUnlocked(id, year, mastery)) return say(line('locked'));
+    if (!isWorldUnlocked(id, year, mastery)) {
+      const before = worldById(id).requires;
+      return say(before ? line('lockedAfter', { world: worldById(before).name }) : line('locked'));
+    }
     setSelected(id);
     say(line('mapSuggest', { world: worldById(id).name }));
   };
@@ -135,7 +160,7 @@ export function WorldMap() {
             return (
               <button
                 key={w.id}
-                className={`island${open ? '' : ' locked'}${placed && target === w.id ? ' selected' : ''}`}
+                className={`island${open ? '' : ' locked'}${placed && target === w.id ? ' selected' : ''}${fresh === w.id ? ' fresh' : ''}`}
                 style={{ left: `${x}%`, top: `${y}%` }}
                 onClick={() => tapIsland(w.id)}
                 aria-label={`${w.name}${open ? '' : ', locked'}`}
@@ -156,6 +181,7 @@ export function WorldMap() {
                   )}
                 </span>
                 <span className="island-name">{w.name}</span>
+                {fresh === w.id && <span className="island-new">New!</span>}
               </button>
             );
           })}
@@ -165,7 +191,7 @@ export function WorldMap() {
           </div>
 
           <div className="bubble" style={{ left: '33%', top: '2%' }}>
-            <span>{bubbleText}</span>
+            <span>{fresh && target === fresh ? line('unlocked', { world: worldById(fresh).name }, () => 0) : bubbleText}</span>
             <button className="btn btn-primary" onClick={play}>
               <PlayIcon /> {placed ? 'Play' : "Let's go"}
             </button>

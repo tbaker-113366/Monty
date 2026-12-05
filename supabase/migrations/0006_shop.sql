@@ -1,5 +1,6 @@
--- Monty's shop: children spend stars on new outfits. Lets children.outfit hold the new
--- outfit names (they are checked in the app, src/lib/rewards.ts). Bought outfits are
+-- Monty's shop: children spend stars on hats, tops, accessories and celebration dances.
+-- children.outfit now holds Monty's whole look, one item per kind, e.g.
+-- 'party-hat,stripy-jumper,sunglasses,spin' (items are checked in the app, src/lib/rewards.ts). Bought outfits are
 -- saved in public.rewards like earned ones. Run this once in the Supabase SQL editor after 0005.
 do $$
 declare c text;
@@ -14,4 +15,4 @@ begin
 end $$;
 
 alter table public.children
-  add constraint children_outfit_check check (outfit ~ '^[a-z-]{1,30}$');
+  add constraint children_outfit_check check (outfit ~ '^[a-z,-]{1,200}$');

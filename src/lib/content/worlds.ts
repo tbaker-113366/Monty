@@ -4,10 +4,10 @@ export const WORLDS: World[] = [
   { id: 'counting-cove', name: 'Counting Cove', badge: '123', available: true, unlockOrder: 1 },
   { id: 'bond-bay', name: 'Bond Bay', badge: '10', available: true, unlockOrder: 2, requires: 'counting-cove' },
   { id: 'plus-peaks', name: 'Plus Peaks', badge: '+', available: true, unlockOrder: 3, requires: 'bond-bay' },
-  { id: 'times-town', name: 'Times Town', badge: '×', available: true, unlockOrder: 4, requires: 'counting-cove' },
+  { id: 'times-town', name: 'Times Town', badge: '×', available: true, unlockOrder: 4, requires: 'plus-peaks' },
   { id: 'fraction-falls', name: 'Fraction Falls', badge: '½', available: true, unlockOrder: 5, requires: 'times-town' },
-  { id: 'coin-castle', name: 'Coin Castle', badge: '£', available: true, unlockOrder: 6, requires: 'counting-cove' },
-  { id: 'clock-island', name: 'Clock Island', badge: '3:00', available: true, unlockOrder: 7, requires: 'counting-cove' },
+  { id: 'coin-castle', name: 'Coin Castle', badge: '£', available: true, unlockOrder: 6, requires: 'fraction-falls' },
+  { id: 'clock-island', name: 'Clock Island', badge: '3:00', available: true, unlockOrder: 7, requires: 'coin-castle' },
 ];
 
 /** National Curriculum (England) number strands, Years 1–3. */

@@ -17,7 +17,8 @@ import {
   type Mastery,
 } from '../../lib/engine';
 import { useFamily } from '../../lib/family';
-import { OUTFITS, STICKERS, newRewards, type OutfitId, type Reward, type StickerId } from '../../lib/rewards';
+import { DanceFloor } from '../../components/Dance';
+import { OUTFITS, STICKERS, celebrationOf, newRewards, type OutfitId, type Reward, type StickerId } from '../../lib/rewards';
 import { Sticker } from '../../components/Sticker';
 import { formatAnswer } from '../../lib/content/format';
 import { useChild } from '../../lib/useChild';
@@ -250,7 +251,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
       s.streak = hintsUsed === 0 && tried.length === 0 ? s.streak + 1 : 0;
       if (!s.warm && s.streak > 0 && s.streak % 3 === 0) {
         setDancing(true);
-        danceTune();
+        danceTune(celebrationOf(child.outfit));
         await Promise.all([speak(`${line('dance')} ${because(q)}`), new Promise((r) => setTimeout(r, 2600))]);
         setDancing(false);
       } else {
@@ -349,16 +350,9 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
                 <SpeakerIcon size={22} /> Hear Monty again
               </button>
             </div>
-            <div className={`monty-wrap${dancing ? ' dancing' : ''}`}>
-              {dancing && (
-                <span className="notes" aria-hidden>
-                  <i>♪</i>
-                  <i>♫</i>
-                  <i>♪</i>
-                </span>
-              )}
+            <DanceFloor dance={celebrationOf(child.outfit)} on={dancing}>
               <Monty className="monty" colour={child.avatar} outfit={child.outfit} expression={dancing ? 'cheering' : face} title="" />
-            </div>
+            </DanceFloor>
           </div>
 
           <section className="q-card">

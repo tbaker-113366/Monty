@@ -498,7 +498,7 @@
 }
 
 
-/* Monty's dance for 3 right in a row: a hop, a wiggle and floating music notes. */
+/* Monty's dances for 3 right in a row (celebrations from the shop), with floating notes. */
 .monty-wrap {
   position: relative;
   display: grid;
@@ -552,6 +552,133 @@
   right: 4%;
   animation-delay: 0.7s;
   color: var(--belly-yellow-dark);
+}
+.monty-wrap.dance-spin .monty {
+  animation: dance-spin 1.25s ease-in-out 2;
+  transform-origin: 50% 55%;
+}
+@keyframes dance-spin {
+  0% {
+    transform: rotate(0) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.1);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+.monty-wrap.dance-wiggle .monty {
+  animation: dance-wiggle 0.32s ease-in-out 8;
+  transform-origin: 50% 95%;
+}
+@keyframes dance-wiggle {
+  0%,
+  100% {
+    transform: skewX(0) translateX(0);
+  }
+  25% {
+    transform: skewX(-10deg) translateX(-6%);
+  }
+  75% {
+    transform: skewX(10deg) translateX(6%);
+  }
+}
+.monty-wrap.dance-star-jump .monty {
+  animation: dance-star-jump 0.85s cubic-bezier(0.3, 0.7, 0.4, 1) 3;
+  transform-origin: 50% 90%;
+}
+@keyframes dance-star-jump {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  15% {
+    transform: translateY(0) scale(1.1, 0.85);
+  }
+  45% {
+    transform: translateY(-30%) scale(1.15);
+  }
+  80% {
+    transform: translateY(0) scale(1.05, 0.95);
+  }
+}
+.monty-wrap.dance-moonwalk .monty {
+  animation: dance-moonwalk 2.5s ease-in-out 1;
+}
+@keyframes dance-moonwalk {
+  0%,
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+  10% {
+    transform: translateX(8%) scaleX(-1);
+  }
+  40% {
+    transform: translateX(-25%) scaleX(-1);
+  }
+  50% {
+    transform: translateX(-25%) scaleX(1);
+  }
+  80% {
+    transform: translateX(20%) scaleX(1);
+  }
+}
+.monty-wrap.dance-disco .monty {
+  animation: dance-disco 0.62s steps(2) 4, monty-dance 0.62s ease-in-out 4;
+  transform-origin: 50% 90%;
+}
+@keyframes dance-disco {
+  0% {
+    filter: hue-rotate(0) drop-shadow(0 0 0 transparent);
+  }
+  50% {
+    filter: hue-rotate(160deg) drop-shadow(0 0 16px #ffd66b);
+  }
+  100% {
+    filter: hue-rotate(300deg) drop-shadow(0 0 16px #ff6fa3);
+  }
+}
+.monty-wrap.dance-rocket .monty {
+  animation: dance-rocket 2.5s ease-in-out 1;
+}
+@keyframes dance-rocket {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  12% {
+    transform: translateY(4%) scale(1.05, 0.9);
+  }
+  20% {
+    transform: translateY(2%) rotate(-4deg);
+  }
+  24% {
+    transform: translateY(2%) rotate(4deg);
+  }
+  50% {
+    transform: translateY(-120%) rotate(0);
+    opacity: 1;
+  }
+  55% {
+    opacity: 0;
+  }
+  70% {
+    transform: translateY(-60%);
+    opacity: 0;
+  }
+  75% {
+    opacity: 1;
+  }
+}
+.monty-wrap.dance-rocket .notes i,
+.monty-wrap.dance-star-jump .notes i {
+  color: var(--belly-yellow-dark);
+}
+@media (prefers-reduced-motion: reduce) {
+  .monty-wrap.dancing .monty {
+    animation: monty-dance 0.64s ease-in-out 1;
+  }
 }
 @keyframes note-float {
   0% {
@@ -642,4 +769,66 @@
   .shop-mirror {
     position: static;
   }
+}
+.shop-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.shop-tab {
+  min-height: 52px;
+  padding: 8px 22px;
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--white);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.shop-tab.on {
+  background: var(--monty-blue);
+  color: var(--white);
+  border-color: var(--monty-blue);
+}
+.shop-dance-icon {
+  display: grid;
+  place-items: center;
+  width: 90px;
+  height: 99px;
+  font-size: 3.2rem;
+}
+.shop-mirror .monty-wrap {
+  overflow: visible;
+}
+
+/* A newly opened island */
+.island.fresh .island-disc {
+  animation: island-open 1.2s ease-out 3;
+}
+@keyframes island-open {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 214, 107, 0.9);
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.15);
+  }
+  100% {
+    box-shadow: 0 0 0 28px rgba(255, 214, 107, 0);
+    transform: scale(1);
+  }
+}
+.island-new {
+  position: absolute;
+  top: -14px;
+  right: -10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--horn-orange);
+  color: var(--white);
+  font-weight: 800;
+  font-size: 0.9rem;
+  transform: rotate(8deg);
+  animation: bounce 0.6s 3;
 }
