@@ -37,15 +37,17 @@ export const LAUGHS = ['Ha ha ha!', 'Hee hee!', 'Ho ho ho!', 'Hee hee hee!'];
 
 // Shuffle once per visit and go round, so the same joke doesn't come up twice in a row.
 let deck: number[] = [];
-function nextJoke() {
+export function nextJoke() {
   if (!deck.length) deck = JOKES.map((_, i) => i).sort(() => Math.random() - 0.5);
   return JOKES[deck.pop()!];
 }
 
-/**
- * Monty tells a joke: says the question, waits so the child can think, then the
- * punchline and a laugh. `text` is what to show: the question, then the answer too.
- */
+/** A joke as Monty says it: the question, the punchline, then a laugh. */
+export function jokeLine(joke: { q: string; a: string }) {
+  return `${joke.q} ${joke.a} ${LAUGHS[Math.floor(Math.random() * LAUGHS.length)]}`;
+}
+
+/** Monty tells a joke in one go, as soon as it's asked for. `text` is what to show. */
 export function useJoke() {
   const [text, setText] = useState<{ q: string; a?: string } | null>(null);
   const [laughing, setLaughing] = useState(false);
@@ -53,15 +55,9 @@ export function useJoke() {
   const tell = useCallback(async () => {
     const me = ++turn.current;
     const joke = nextJoke();
-    setLaughing(false);
-    setText({ q: joke.q });
-    await say(joke.q);
-    await new Promise((r) => setTimeout(r, 1400));
-    if (me !== turn.current) return;
-    const laugh = LAUGHS[Math.floor(Math.random() * LAUGHS.length)];
     setText(joke);
     setLaughing(true);
-    await say(`${joke.a} ${laugh}`);
+    await say(jokeLine(joke));
     if (me === turn.current) setLaughing(false);
   }, []);
   const clear = useCallback(() => {

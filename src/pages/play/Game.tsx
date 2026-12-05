@@ -22,7 +22,7 @@ import { OUTFITS, STICKERS, celebrationOf, newRewards, type OutfitId, type Rewar
 import { Sticker } from '../../components/Sticker';
 import { formatAnswer } from '../../lib/content/format';
 import { useChild } from '../../lib/useChild';
-import { useJoke } from '../../lib/voice/jokes';
+import { jokeLine, nextJoke, useJoke } from '../../lib/voice/jokes';
 import { line } from '../../lib/voice/lines';
 import { chime, danceTune } from '../../lib/voice/sounds';
 import { say, stop, warm } from '../../lib/voice/voice';
@@ -61,8 +61,10 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
     followUps: new Set<string>(),
     stars: 0,
     answered: 0,
-    /** Right first time in a row; Monty dances at 3, 6, 9… */
+    /** Right first time in a row; Monty celebrates at 3, 6, 9… */
     streak: 0,
+    /** Celebrations so far this round: a dance, then a joke, then a dance… */
+    celebrations: 0,
     alive: true,
   });
 
@@ -251,9 +253,12 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
       setFace('cheering');
       s.warm?.record(q, hintsUsed === 0);
       saveMastery(q, outcome);
-      // Three right first time in a row: Monty dances and sings (not in the warm-up).
+      // Three right first time in a row: Monty dances and sings, or next time tells a joke (not in the warm-up).
       s.streak = hintsUsed === 0 && tried.length === 0 ? s.streak + 1 : 0;
-      if (!s.warm && s.streak > 0 && s.streak % 3 === 0) {
+      if (!s.warm && s.streak > 0 && s.streak % 3 === 0 && s.celebrations++ % 2 === 1) {
+        chime();
+        await speak(`${line('correct')} ${because(q)} ${line('jokeTime')} ${jokeLine(nextJoke())}`);
+      } else if (!s.warm && s.streak > 0 && s.streak % 3 === 0) {
         setDancing(true);
         danceTune(celebrationOf(child.outfit));
         await Promise.all([speak(`${line('dance')} ${because(q)}`), new Promise((r) => setTimeout(r, 2600))]);
