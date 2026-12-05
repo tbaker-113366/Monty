@@ -6,6 +6,12 @@ import { FamilyProvider, useFamily } from './lib/family';
 import { Home } from './pages/marketing/Home';
 import { Privacy, Terms } from './pages/marketing/Legal';
 
+// A password reset link that lands on another page (an old email, a changed address) still opens
+// the "choose a new password" screen. The sign-in details stay in the # part for Supabase to read.
+if (/[#&]type=recovery(&|$)/.test(window.location.hash) && window.location.pathname !== '/app/reset-password') {
+  window.history.replaceState(null, '', `/app/reset-password${window.location.hash}`);
+}
+
 // The marketing site loads on its own; the app's screens load when first opened.
 const page = <K extends string>(load: () => Promise<Record<K, React.ComponentType<any>>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })));
