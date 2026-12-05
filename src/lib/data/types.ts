@@ -137,6 +137,8 @@ export interface DataStore {
   billingPortalUrl(): Promise<string | null>;
   /** Join the pilot with a code instead of paying. Resolves false if the code is wrong. */
   joinPilot(code: string): Promise<boolean>;
+  /** Emails the parent a welcome, once, after setup. Never throws. */
+  sendWelcome(): Promise<void>;
 
   feedbackFor(weekStart: string): Promise<Feedback | null>;
   saveFeedback(f: Feedback): Promise<void>;

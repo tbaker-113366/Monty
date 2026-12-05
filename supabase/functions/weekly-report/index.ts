@@ -6,6 +6,7 @@
 // unavailable or declines, the plain template summary is used instead.
 import Anthropic from 'npm:@anthropic-ai/sdk@1';
 import { admin, env, escapeHtml, json, sendEmail } from '../_shared/clients.ts';
+import { button, layout } from '../_shared/email.ts';
 import { buildReport, templateSummary, tzDate, type ReportFacts } from '../_shared/report.ts';
 
 const SYSTEM = `You write the opening of a weekly progress email to the parent of a 5 to 8 year old who plays a maths game called Monty.
@@ -71,14 +72,13 @@ function emailHtml(nickname: string, summary: string, f: ReportFacts, site: stri
   const ready = f.readyForNextYear
     ? `<p style="background:#d9f2e4;border-radius:12px;padding:12px">${escapeHtml(nickname)} has mastered every skill for their year so far: a sign they're ready for the next year's maths.</p>`
     : '';
-  return `<div style="font-family:Arial,sans-serif;color:#1f2340;max-width:560px;margin:auto;line-height:1.5">
-<h1 style="font-size:22px">${escapeHtml(nickname)}'s week with Monty</h1>
-<p style="font-size:16px">${escapeHtml(summary)}</p>
-<table style="border-collapse:collapse;font-size:15px">${rows}</table>
+  const body = `<p style="margin:0 0 16px">${escapeHtml(summary)}</p>
+<table role="presentation" style="border-collapse:collapse;font-size:15px">${rows}</table>
 ${ready}
-${pilot ? `<p style="font-size:16px"><a href="${site}/app/parent#check-in" style="color:#4b57e3;font-weight:700">Tell us how this week went</a> (3 quick questions for the pilot)</p>` : ''}
-<p style="font-size:13px;color:#555b74">See more in the grown-ups area of <a href="${site}/app/parent">Monty</a>. To stop these emails, turn off "Sunday email" there.</p>
-</div>`;
+${button(`${site}/app/parent`, 'See the full report')}
+${pilot ? `<p style="margin:0 0 12px"><a href="${site}/app/parent#check-in" style="color:#4b57e3;font-weight:700">Tell us how this week went</a> (3 quick questions for the pilot)</p>` : ''}`;
+  const footer = `To stop these emails, turn off "Sunday email" in the grown-ups area of <a href="${site}/app/parent" style="color:#555b74">Monty</a>.`;
+  return layout(site, `${nickname}'s week with Monty`, body, footer);
 }
 
 const emailText = (nickname: string, summary: string, f: ReportFacts) =>

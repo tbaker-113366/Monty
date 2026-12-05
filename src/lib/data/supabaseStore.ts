@@ -238,6 +238,10 @@ export class SupabaseStore implements DataStore {
     return Boolean(data?.ok);
   }
 
+  async sendWelcome() {
+    await this.db.functions.invoke('welcome-email', { body: {} }).catch(() => {});
+  }
+
   async feedbackFor(weekStart: string): Promise<Feedback | null> {
     const { data, error } = await this.db.from('feedback').select('*').eq('week_start', weekStart).maybeSingle();
     if (error) throw error;

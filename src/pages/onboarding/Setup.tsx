@@ -476,6 +476,7 @@ function PinStep({ onBack, onDone }: StepProps) {
     }
     await store.updateParent({ pinHash: await hashPin(parent!.id, pin) });
     track('setup_completed', { pilot: Boolean(parent?.pilot), plan: parent?.plan ?? null });
+    void store.sendWelcome(); // in the background: setup doesn't wait for the email
     await refresh();
     onDone();
   };

@@ -246,6 +246,8 @@ export class DeviceStore implements DataStore {
   }
 
   /** Demo mode has no server to check the code, so any code is accepted. */
+  async sendWelcome() {}
+
   async joinPilot(code: string) {
     if (!code.trim()) return false;
     await this.updateParent({ pilot: true, plan: 'monthly', trialStartedAt: new Date().toISOString(), subscriptionStatus: 'active' });

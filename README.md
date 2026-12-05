@@ -85,6 +85,7 @@ These run as Supabase Edge Functions in `supabase/functions`. You need the [Supa
 1. In the SQL editor, run `supabase/migrations/0002_rewards_reports_billing.sql` (only this file; 0001 is already in).
 2. **Stripe** (start in test mode): create a product "Monty" with two recurring prices, £7.99 monthly and £59 yearly. In Settings → Billing → Customer portal, turn on cancelling and switching plans.
 3. **Resend**: add and verify your sending domain, and create an API key.
+   Emails: `welcome-email` (once, when setup is finished), `weekly-report` (Sundays) and Supabase's own password reset and confirm-email messages. Those two use the templates in `supabase/templates/`: paste them into Authentication → Emails, and set Authentication → SMTP to `smtp.resend.com`, port 465, user `resend`, password a Resend sending key. Deploy `welcome-email` too, and run `supabase/migrations/0008_emails.sql`.
 4. **Claude**: create an API key at platform.claude.com.
 5. Set the secrets (use your own values; never commit them):
 
