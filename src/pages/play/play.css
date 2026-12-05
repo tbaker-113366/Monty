@@ -501,3 +501,72 @@
   max-width: 696px;
   margin-bottom: 32px;
 }
+
+/* Monty's dance for 3 right in a row: a hop, a wiggle and floating music notes. */
+.monty-wrap {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+.monty-wrap.dancing .monty {
+  animation: monty-dance 0.64s ease-in-out 4;
+  transform-origin: 50% 90%;
+}
+@keyframes monty-dance {
+  0% {
+    transform: translateY(0) rotate(0);
+  }
+  25% {
+    transform: translateY(-14%) rotate(-9deg);
+  }
+  50% {
+    transform: translateY(0) rotate(0) scale(1.04, 0.96);
+  }
+  75% {
+    transform: translateY(-14%) rotate(9deg);
+  }
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+}
+.notes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.notes i {
+  position: absolute;
+  bottom: 60%;
+  font-style: normal;
+  font-weight: 900;
+  font-size: clamp(1.4rem, 3vw, 2.2rem);
+  color: var(--monty-blue);
+  opacity: 0;
+  animation: note-float 1.3s ease-out 2;
+}
+.notes i:nth-child(1) {
+  left: 4%;
+}
+.notes i:nth-child(2) {
+  left: 44%;
+  animation-delay: 0.35s;
+  color: var(--horn-orange);
+}
+.notes i:nth-child(3) {
+  right: 4%;
+  animation-delay: 0.7s;
+  color: var(--belly-yellow-dark);
+}
+@keyframes note-float {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) rotate(-10deg);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-60px) rotate(12deg);
+  }
+}

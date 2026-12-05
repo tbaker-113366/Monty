@@ -16,6 +16,8 @@ export const LINES = {
   locked: ['Keep playing to open this island!'],
   whoIsPlaying: ["Who's playing today? Tap your Monty."],
   correct: ['Yes!', 'Brilliant!', 'You got it!', 'Super thinking!', 'Woohoo!'],
+  // Monty dances and sings when a child gets 3 right in a row, first time.
+  dance: ['Three in a row, watch me go!', "La la la, you're a maths star!", 'Hip hip hooray, what a brilliant day!', 'One, two, three, dance with me!'],
   wrong: ["Nearly! Let's look together.", 'Good try! Let me show you.', "Ooh, close! Let's look again."],
   tryAgain: ['Have another go.', 'Try again. You can do it.'],
   walkthroughIntro: ["Let's do it together."],
