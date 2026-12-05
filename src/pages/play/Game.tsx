@@ -25,7 +25,7 @@ import { useChild } from '../../lib/useChild';
 import { useJoke } from '../../lib/voice/jokes';
 import { line } from '../../lib/voice/lines';
 import { chime, danceTune } from '../../lib/voice/sounds';
-import { say, stop } from '../../lib/voice/voice';
+import { say, stop, warm } from '../../lib/voice/voice';
 import '../../components/ui.css';
 import './play.css';
 
@@ -169,6 +169,8 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
       speak(line('warmupStart')).then(() => s.alive && present(first));
     } else {
       s.queue = planSession(worldId as WorldId, child.schoolYear, s.mastery);
+      // The whole round is known now: have each question ready in Monty's voice before it comes up.
+      warm([line('similar'), ...s.queue.map((x) => x.speech)], true);
       present(s.queue[0]);
     }
   }, [child, progress, warmup, worldId, present, speak]);

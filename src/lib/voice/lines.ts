@@ -41,3 +41,15 @@ export function line(key: LineKey, vars: Record<string, string | number> = {}, p
   const text = options[Math.floor(pick() * options.length)];
   return text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
 }
+
+/** Every line Monty may say outside a question, filled in with each value it can take (names excepted). */
+export function allLines(worlds: string[]): string[] {
+  const out: string[] = [];
+  for (const options of Object.values(LINES))
+    for (const text of options as readonly string[]) {
+      if (text.includes('{name}') || text.includes('{stars}')) continue;
+      if (text.includes('{world}')) out.push(...worlds.map((w) => text.replace('{world}', w)));
+      else out.push(text);
+    }
+  return out;
+}

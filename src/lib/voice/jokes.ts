@@ -33,7 +33,7 @@ export const JOKES: { q: string; a: string }[] = [
   { q: 'Why did the half go to the party with another half?', a: 'Together they made a whole lot of fun!' },
 ];
 
-const LAUGHS = ['Ha ha ha!', 'Hee hee!', 'Ho ho ho!', 'Hee hee hee!'];
+export const LAUGHS = ['Ha ha ha!', 'Hee hee!', 'Ho ho ho!', 'Hee hee hee!'];
 
 // Shuffle once per visit and go round, so the same joke doesn't come up twice in a row.
 let deck: number[] = [];

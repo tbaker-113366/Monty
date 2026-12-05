@@ -108,6 +108,34 @@ function clip(sentence: string, named: boolean) {
   return p;
 }
 
+// Making a brand-new clip takes ElevenLabs a few seconds, longer than a child should wait. So
+// lines Monty is likely to say soon are made in the background first; each is made once, ever,
+// and shared by every family (lines with a child's name are never made ahead).
+const warmQueue: string[] = [];
+let warming = false;
+
+/** Get these lines ready in Monty's voice in the background. `soon` puts them first in the queue. */
+export function warm(texts: string[], soon = false) {
+  if (!clipSource || muted) return;
+  const fresh: string[] = [];
+  for (const t of texts)
+    for (const s of voiceSentences(speakable(t)))
+      if (s.length <= VOICE_MAX_CHARS && VOICE_ALLOWED.test(s) && !hasName(s, privateWords) && !clips.has(s) && !warmQueue.includes(s) && !fresh.includes(s))
+        fresh.push(s);
+  if (soon) warmQueue.unshift(...fresh);
+  else warmQueue.push(...fresh);
+  if (!warming) void pump();
+}
+
+async function pump() {
+  warming = true;
+  while (warmQueue.length && clipSource && clipFailures < 3) {
+    const batch = warmQueue.splice(0, 3);
+    await Promise.all(batch.map((s) => (clips.has(s) ? clips.get(s) : clip(s, false))));
+  }
+  warming = false;
+}
+
 const wait = (ms: number) => new Promise<null>((r) => setTimeout(() => r(null), ms));
 
 function playUrl(url: string, myTurn: number): Promise<boolean> {
@@ -165,7 +193,7 @@ export async function say(text: string, options: { names?: string[]; patience?: 
   if (usable) {
     // Ask for every sentence at once; if they aren't all ready quickly, use the device voice.
     // (A brand-new sentence takes ElevenLabs a few seconds; after that it's instant.)
-    const urls = await Promise.race([Promise.all(sentences.map((s) => clip(s, hasName(s, names)))), wait(options.patience ?? 2500)]);
+    const urls = await Promise.race([Promise.all(sentences.map((s) => clip(s, hasName(s, names)))), wait(options.patience ?? 4000)]);
     if (myTurn !== turn) return;
     if (urls && urls.every(Boolean)) {
       for (let i = 0; i < urls.length; i++) {

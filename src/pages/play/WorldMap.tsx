@@ -9,10 +9,10 @@ import { WORLDS, worldById } from '../../lib/content/worlds';
 import { localDate } from '../../lib/data/util';
 import { isWorldUnlocked, suggestedWorld, worldStars } from '../../lib/engine';
 import { useChild } from '../../lib/useChild';
-import { line } from '../../lib/voice/lines';
-import { useJoke } from '../../lib/voice/jokes';
+import { allLines, line } from '../../lib/voice/lines';
+import { JOKES, LAUGHS, useJoke } from '../../lib/voice/jokes';
 import { danceTune } from '../../lib/voice/sounds';
-import { say } from '../../lib/voice/voice';
+import { say, warm } from '../../lib/voice/voice';
 import '../../components/ui.css';
 import './play.css';
 
@@ -47,6 +47,11 @@ export function WorldMap() {
     : lampLit && !selected
       ? line('mapDone')
       : line('mapSuggest', { world: worldById(target).name });
+
+  // Get Monty's everyday lines and jokes ready in his voice while the child looks at the map.
+  useEffect(() => {
+    warm([...allLines(WORLDS.map((w) => w.name)), ...JOKES.flatMap((j) => [j.q, j.a]), ...LAUGHS]);
+  }, []);
 
   useEffect(() => {
     if (!child || !progress || greeted.current) return;
