@@ -8,10 +8,10 @@ import type { WorldId } from '../lib/content/types';
 const INK = '#1f2340';
 const line = { stroke: INK, strokeWidth: 2.5, strokeLinejoin: 'round' as const };
 
-function Base({ sand = '#ffd98a', grass = '#8cd18d' }: { sand?: string; grass?: string | null }) {
+function Base({ sand = '#ffd98a', grass = '#8cd18d', sea = '#bfe8f5' }: { sand?: string; grass?: string | null; sea?: string }) {
   return (
     <g>
-      <ellipse cx="100" cy="118" rx="96" ry="20" fill="#bfe8f5" />
+      <ellipse cx="100" cy="118" rx="96" ry="20" fill={sea} />
       <ellipse cx="100" cy="112" rx="86" ry="22" fill={sand} {...line} strokeWidth={3} />
       {grass && <ellipse cx="100" cy="106" rx="70" ry="15" fill={grass} />}
     </g>
@@ -181,6 +181,189 @@ function Scene({ id }: { id: WorldId }) {
           <Tree x={148} y={106} s={0.9} />
           <Tree x={164} y={112} s={0.6} />
           <Sign x={36} y={80} text="3:00" />
+        </g>
+      );
+    case 'minus-glacier':
+      return (
+        <g>
+          <Base sand="#eaf6fd" grass={null} sea="#d7f0fb" />
+          <path d="M40 124 l6 -10 6 10 M150 126 l6 -10 6 10" stroke="#9fd3ee" strokeWidth="2.5" fill="none" />
+          {/* igloo */}
+          <path d="M66 106 a28 26 0 0 1 56 0 Z" fill="#fff" {...line} />
+          <path d="M72 94 H116 M80 82 H108 M94 80 V94 M80 94 V106 M108 94 V106" stroke="#b5d8ea" strokeWidth="2" />
+          <path d="M86 106 a8 9 0 0 1 16 0 Z" fill="#2b3150" />
+          {/* snowman */}
+          <circle cx="140" cy="98" r="10" fill="#fff" {...line} />
+          <circle cx="140" cy="80" r="7.5" fill="#fff" {...line} />
+          <path d="M132 86 H148" stroke="#e4536f" strokeWidth="4" strokeLinecap="round" />
+          <circle cx="137.5" cy="78" r="1.3" fill={INK} />
+          <circle cx="142.5" cy="78" r="1.3" fill={INK} />
+          <path d="M140 81 l5 1.5 -5 1 z" fill="#ff9a3d" />
+          {/* penguin */}
+          <ellipse cx="164" cy="104" rx="7" ry="10" fill={INK} />
+          <ellipse cx="164" cy="106" rx="4.5" ry="7" fill="#fff" />
+          <path d="M162 98 l4 0 -2 3 z" fill="#ff9a3d" />
+          {/* snowflakes */}
+          <path d="M60 30 v10 M55 35 h10 M100 18 v10 M95 23 h10 M140 34 v10 M135 39 h10" stroke="#7fc6ea" strokeWidth="2.5" strokeLinecap="round" />
+          <Sign x={36} y={84} text="−" />
+        </g>
+      );
+    case 'measure-jungle':
+      return (
+        <g>
+          <Base sand="#d9a066" grass="#3bb57a" />
+          <Tree x={46} y={104} s={1.5} />
+          <Tree x={64} y={108} s={1.1} />
+          <Tree x={128} y={106} s={1.05} />
+          {/* giant ruler */}
+          <rect x="88" y="26" width="18" height="78" rx="2" fill="#ffd66b" {...line} />
+          {[34, 44, 54, 64, 74, 84, 94].map((y) => (
+            <path key={y} d={`M88 ${y} h${y % 20 === 14 ? 9 : 5}`} stroke={INK} strokeWidth="2" />
+          ))}
+          {/* toucan on top */}
+          <ellipse cx="97" cy="20" rx="8" ry="7" fill={INK} />
+          <path d="M103 16 q14 0 14 6 q-8 2 -14 0 z" fill="#ff9a3d" {...line} strokeWidth={1.5} />
+          <circle cx="99" cy="17" r="1.5" fill="#fff" />
+          {/* vine */}
+          <path d="M60 72 q20 -10 28 4" stroke="#2f9e6a" strokeWidth="3" fill="none" />
+          <Sign x={160} y={80} text="cm" />
+        </g>
+      );
+    case 'tally-dunes':
+      return (
+        <g>
+          <Base sand="#f4c46e" grass={null} />
+          <circle cx="150" cy="22" r="10" fill="#ffd66b" />
+          {/* pyramids */}
+          <path d="M34 106 L66 54 L98 106 Z" fill="#e9a94f" {...line} />
+          <path d="M66 54 L98 106 L80 106 Z" fill="#d18e33" />
+          <path d="M84 106 L104 76 L124 106 Z" fill="#e9a94f" {...line} />
+          {/* cactus */}
+          <path d="M138 106 V70 a5 5 0 0 1 10 0 V106" fill="#3bb57a" {...line} />
+          <path d="M138 88 h-6 v-10" fill="none" stroke="#3bb57a" strokeWidth="6" strokeLinecap="round" />
+          <path d="M148 84 h6 v-8" fill="none" stroke="#3bb57a" strokeWidth="6" strokeLinecap="round" />
+          {/* tally sign */}
+          <rect x="160" y="60" width="4" height="40" fill="#8a5a2f" />
+          <rect x="146" y="44" width="34" height="22" rx="4" fill="#d9a066" {...line} />
+          <path d="M152 48 v14 M157 48 v14 M162 48 v14 M167 48 v14 M149 60 L172 50" stroke={INK} strokeWidth="2" />
+        </g>
+      );
+    case 'pattern-reef':
+      return (
+        <g>
+          <Base sand="#ffd98a" grass={null} />
+          {/* glass dome */}
+          <path d="M22 108 a78 90 0 0 1 156 0" fill="#bfe8f5" opacity="0.65" stroke="#fff" strokeWidth="3" />
+          {/* coral */}
+          <path d="M44 106 V84 M44 92 l-8 -10 M44 88 l8 -12" stroke="#ff7aa5" strokeWidth="6" strokeLinecap="round" fill="none" />
+          <path d="M150 106 V82 M150 90 l-8 -8 M150 86 l9 -10" stroke="#ffb03b" strokeWidth="6" strokeLinecap="round" fill="none" />
+          <path d="M64 106 q-6 -14 2 -26 q6 12 -2 26" fill="#3bb57a" />
+          {/* fish */}
+          {[
+            [56, 50, '#e4536f'],
+            [92, 38, '#4a7bd1'],
+            [124, 52, '#e4536f'],
+          ].map(([x, y, c]) => (
+            <g key={x as number}>
+              <ellipse cx={x as number} cy={y as number} rx="10" ry="6" fill={c as string} {...line} strokeWidth={1.5} />
+              <path d={`M${(x as number) - 10} ${y} l-6 -5 v10 z`} fill={c as string} />
+            </g>
+          ))}
+          {/* pattern sign */}
+          <rect x="98" y="88" width="4" height="18" fill="#8a5a2f" />
+          <rect x="80" y="72" width="40" height="18" rx="4" fill="#d9a066" {...line} />
+          <circle cx="89" cy="81" r="4" fill="#e4536f" />
+          <path d="M100 76 l5 9 h-10 z" fill="#4a7bd1" />
+          <rect x="108" y="77" width="7" height="7" fill="#e4536f" />
+          <path d="M60 116 h0 M80 118 h0 M120 118 h0 M140 116 h0" stroke="#fff" strokeWidth="6" strokeLinecap="round" />
+        </g>
+      );
+    case 'share-volcano':
+      return (
+        <g>
+          <Base sand="#6e5a5a" grass={null} sea="#f2d6cf" />
+          <path d="M42 106 L84 34 H116 L158 106 Z" fill="#8a6a55" {...line} />
+          <path d="M84 34 Q100 26 116 34 L110 46 Q104 40 100 50 Q94 40 90 46 Z" fill="#ff6a3d" {...line} strokeWidth={2} />
+          <path d="M96 48 q-4 14 -12 20 M106 46 q6 12 12 16" stroke="#ff6a3d" strokeWidth="4" fill="none" strokeLinecap="round" />
+          <circle cx="94" cy="20" r="7" fill="#d9d4e8" {...line} strokeWidth={1.5} />
+          <circle cx="106" cy="10" r="9" fill="#e8e4f2" {...line} strokeWidth={1.5} />
+          <circle cx="122" cy="6" r="6" fill="#f2f0f8" {...line} strokeWidth={1.5} />
+          {[50, 74, 126, 150].map((x) => (
+            <circle key={x} cx={x} cy={114} r="4" fill="#ffb03b" stroke={INK} strokeWidth="1.5" />
+          ))}
+          <Sign x={168} y={80} text="÷" />
+        </g>
+      );
+    case 'candy-doubles':
+      return (
+        <g>
+          <Base sand="#c98a5a" grass="#ffb3cf" sea="#ffe1ec" />
+          {[60, 80, 120, 142].map((x, i) => (
+            <rect key={x} x={x} y={104 + (i % 2) * 4} width="8" height="4" rx="2" fill={['#4a7bd1', '#ffd66b', '#3bb57a', '#9b7bff'][i]} />
+          ))}
+          {/* lollipops */}
+          <path d="M58 104 V60 M144 104 V56" stroke="#fff" strokeWidth="4" />
+          <circle cx="58" cy="50" r="14" fill="#ff7aa5" {...line} />
+          <path d="M58 50 m-7 0 a7 7 0 1 0 7 -7" stroke="#fff" strokeWidth="3" fill="none" />
+          <circle cx="144" cy="46" r="14" fill="#7fd0e8" {...line} />
+          <path d="M144 46 m-7 0 a7 7 0 1 0 7 -7" stroke="#fff" strokeWidth="3" fill="none" />
+          {/* cupcake */}
+          <path d="M84 100 L88 80 H112 L116 100 Z" fill="#7fd0e8" {...line} />
+          <path d="M84 82 q-2 -16 16 -18 q18 2 16 18 Z" fill="#ffe6f0" {...line} />
+          <circle cx="100" cy="60" r="5" fill="#e4536f" {...line} strokeWidth={1.5} />
+          <Sign x={30} y={84} text="×2" />
+        </g>
+      );
+    case 'compass-clouds':
+      return (
+        <g>
+          {/* cloud underneath */}
+          {[40, 66, 92, 118, 144, 166].map((x, i) => (
+            <circle key={x} cx={x} cy={116 + (i % 2) * 4} r="14" fill="#fff" {...line} strokeWidth={2} />
+          ))}
+          <ellipse cx="100" cy="106" rx="84" ry="20" fill="#bde9a0" {...line} strokeWidth={3} />
+          {/* compass on the ground */}
+          <ellipse cx="96" cy="106" rx="20" ry="8" fill="#fff" {...line} strokeWidth={2} />
+          <path d="M96 99 L99 106 L96 113 L93 106 Z" fill={INK} />
+          {/* hot air balloon */}
+          <path d="M40 14 a18 20 0 0 1 36 0 q0 14 -12 22 h-12 q-12 -8 -12 -22 z" fill="#ff9a3d" {...line} />
+          <path d="M58 -6 q-8 20 0 42 q8 -22 0 -42" fill="#ffd66b" />
+          <rect x="52" y="42" width="12" height="9" rx="2" fill="#8a5a2f" {...line} strokeWidth={1.5} />
+          <path d="M52 36 l0 6 M64 36 l0 6" stroke={INK} strokeWidth="1.5" />
+          {/* signpost */}
+          <rect x="132" y="50" width="4" height="54" fill="#8a5a2f" />
+          <path d="M136 52 h26 l6 7 -6 7 h-26 z" fill="#d9a066" {...line} strokeWidth={2} />
+          <path d="M132 72 h-26 l-6 7 6 7 h26 z" fill="#7fb3e8" {...line} strokeWidth={2} />
+          <text x="150" y="64" textAnchor="middle" fontSize="11" fontWeight="900" fill={INK} fontFamily="Fredoka, sans-serif">E</text>
+          <text x="117" y="84" textAnchor="middle" fontSize="11" fontWeight="900" fill={INK} fontFamily="Fredoka, sans-serif">W</text>
+        </g>
+      );
+    case 'shape-space':
+      return (
+        <g>
+          <circle cx="100" cy="70" r="66" fill="#2b2f6b" />
+          {[
+            [56, 26],
+            [150, 34],
+            [140, 82],
+            [44, 70],
+          ].map(([x, y]) => (
+            <path key={x} d={`M${x} ${y - 4} v8 M${x - 4} ${y} h8`} stroke="#fff" strokeWidth="1.5" />
+          ))}
+          <ellipse cx="100" cy="112" rx="86" ry="20" fill="#b49cf0" {...line} strokeWidth={3} />
+          {/* planet with a ring */}
+          <circle cx="58" cy="44" r="12" fill="#ff9a3d" {...line} strokeWidth={2} />
+          <ellipse cx="58" cy="44" rx="22" ry="5" fill="none" stroke="#ffd66b" strokeWidth="3" transform="rotate(-18 58 44)" />
+          {/* rocket */}
+          <path d="M100 20 q10 14 10 40 v26 h-20 v-26 q0 -26 10 -40 z" fill="#fff" {...line} />
+          <circle cx="100" cy="52" r="5" fill="#7fd0e8" {...line} strokeWidth={1.5} />
+          <path d="M90 74 l-8 14 h8 z M110 74 l8 14 h-8 z" fill="#e4536f" {...line} strokeWidth={1.5} />
+          <path d="M95 88 q5 12 10 0 z" fill="#ffb03b" />
+          {/* cube, sphere and triangle */}
+          <path d="M126 96 l6 -6 h14 v14 l-6 6 h-14 z M126 96 h14 v14 M140 96 l6 -6" fill="#7fd0e8" {...line} strokeWidth={2} />
+          <circle cx="66" cy="100" r="8" fill="#ff7aa5" {...line} strokeWidth={2} />
+          <path d="M152 108 l9 -16 9 16 z" fill="#ffd66b" {...line} strokeWidth={2} />
+          <Sign x={36} y={84} text="△□" />
         </g>
       );
   }

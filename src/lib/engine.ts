@@ -30,6 +30,7 @@ export function makeQuestion(template: QuestionTemplate, rng: Rng = Math.random)
     skillId: template.skillId,
     difficulty: template.difficulty,
     answerFormat: template.answerFormat,
+    labels: template.labels,
     ...template.generate(rng),
   };
 }
@@ -69,8 +70,17 @@ export function updateMastery(current: number, outcome: { correct: boolean; hint
 
 // ───────────── Worlds ─────────────
 
-/** Skills a child should be working on in a world: their year and below. */
-export const skillsForChild = (world: WorldId, year: Year) => skillsInWorld(world).filter((s) => s.year <= year);
+/**
+ * Skills a child should be working on in a world: their year and below. A world that starts
+ * above their year (charts begin in Year 2) gives them its first year's skills instead.
+ */
+export function skillsForChild(world: WorldId, year: Year) {
+  const all = skillsInWorld(world);
+  const mine = all.filter((s) => s.year <= year);
+  if (mine.length || !all.length) return mine;
+  const first = Math.min(...all.map((s) => s.year));
+  return all.filter((s) => s.year === first);
+}
 
 /** 0–3 stars on the map: how much of the world, up to the child's year, is mastered. */
 export function worldStars(world: WorldId, year: Year, mastery: Mastery) {

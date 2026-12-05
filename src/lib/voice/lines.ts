@@ -15,6 +15,7 @@ export const LINES = {
   mapDone: ["Today's lamp is lit! You can play more, or come back tomorrow."],
   locked: ['Keep playing to open this island!'],
   lockedAfter: ['Play more on {world} to open this island!'],
+  seaLocked: ['Play more on {world} to open the Far Away Worlds!'],
   unlocked: ['Hooray! A new island is open: {world}! Shall we go?', "Look! {world} is open now. Let's explore!"],
   whoIsPlaying: ["Who's playing today? Tap your Monty."],
   correct: ['Yes!', 'Brilliant!', 'You got it!', 'Super thinking!', 'Woohoo!'],

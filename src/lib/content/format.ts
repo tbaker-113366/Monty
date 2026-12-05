@@ -47,9 +47,13 @@ export function fractionWords(code: number) {
 /** Sorting, ordering and matching are marked as right × 100 + total. */
 export const scoreCode = (right: number, total: number) => right * 100 + total;
 
-/** What an answer tile shows. */
-export function formatAnswer(value: number, format?: AnswerFormat) {
+/** What an answer tile shows. Word answers need the template's `labels`. */
+export function formatAnswer(value: number, format?: AnswerFormat, labels?: readonly string[]) {
   switch (format) {
+    case 'label': {
+      const word = labels?.[value] ?? String(value);
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    }
     case 'pence':
       return pence(value);
     case 'time':

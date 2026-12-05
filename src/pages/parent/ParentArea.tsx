@@ -537,7 +537,7 @@ function RecentAnswers({ childId }: { childId: string }) {
               <tr key={`${r.createdAt}-${i}`}>
                 <td>{skill?.name ?? r.templateId}</td>
                 <td>{r.numbersUsed.join(', ')}</td>
-                <td>{formatAnswer(r.answerGiven, templateById(r.templateId)?.answerFormat)}</td>
+                <td>{formatAnswer(r.answerGiven, templateById(r.templateId)?.answerFormat, templateById(r.templateId)?.labels)}</td>
                 <td className={r.isCorrect ? 'good' : 'miss'}>
                   {r.isCorrect
                     ? r.hintsUsed === 0

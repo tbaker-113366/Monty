@@ -426,3 +426,229 @@
 .group-total.blank {
   min-height: 1.6rem;
 }
+
+/* Far Away Worlds pictures */
+.w-ruler,
+.w-tally,
+.w-graph,
+.w-pattern,
+.w-shape,
+.w-arrow {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.w-ruler {
+  max-width: 520px;
+}
+.w-tally {
+  max-width: 420px;
+  max-height: 150px;
+}
+.w-graph {
+  max-width: 380px;
+  max-height: 340px;
+}
+.w-pattern {
+  max-width: 560px;
+}
+.w-pattern.one {
+  width: 64px;
+}
+.w-shape {
+  max-width: 230px;
+  max-height: 200px;
+}
+.w-arrow {
+  max-width: 210px;
+}
+.w-num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  fill: var(--ink);
+}
+.w-num.w-lit {
+  fill: var(--horn-orange);
+  font-size: 26px;
+}
+.w-small {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  fill: var(--ink-soft);
+}
+.w-label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 17px;
+  fill: var(--ink);
+}
+.w-block-num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  fill: white;
+}
+.w-dot-num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13px;
+  fill: white;
+}
+.w-compass {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  fill: var(--monty-blue-dark);
+}
+.w-pop,
+.w-picto-count {
+  animation: pop-in 0.35s backwards;
+}
+.w-sweep {
+  stroke-dasharray: 600;
+  stroke-dashoffset: 600;
+  animation: w-draw 0.9s 0.2s forwards;
+}
+@keyframes w-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.w-arrow-now {
+  transition: transform 0.6s ease;
+}
+.w-heights {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(18px, 5vw, 48px);
+  min-height: 150px;
+  padding-bottom: 6px;
+  border-bottom: 5px solid #8cd18d;
+}
+.w-height {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 18px;
+  padding: 4px 8px 0;
+}
+.w-height.lit {
+  background: var(--monty-blue-soft);
+  box-shadow: 0 0 0 3px var(--monty-blue);
+}
+.w-height-icon {
+  line-height: 1;
+}
+.w-height-value {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.w-picto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 520px);
+}
+.w-picto-row {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--white);
+}
+.w-picto-row.lit {
+  border-color: var(--monty-blue);
+  background: var(--monty-blue-soft);
+}
+.w-picto-label {
+  font-weight: 800;
+  text-transform: capitalize;
+}
+.w-picto-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 1.6rem;
+}
+.w-picto-icon {
+  position: relative;
+  line-height: 1.2;
+}
+.w-picto-count {
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--white);
+  background: var(--horn-orange);
+  border-radius: 999px;
+  padding: 0 5px;
+}
+.w-picto-key {
+  align-self: flex-end;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  padding: 2px 10px;
+}
+.w-lineup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(100%, 520px);
+}
+.w-lineup-row {
+  display: flex;
+  justify-content: space-around;
+  font-size: clamp(2.4rem, 7vw, 3.4rem);
+}
+.w-lineup-item {
+  position: relative;
+  border-radius: 18px;
+  padding: 2px 6px;
+}
+.w-lineup-item.lit {
+  background: var(--monty-blue-soft);
+  box-shadow: 0 0 0 3px var(--monty-blue);
+}
+.w-lineup-point {
+  position: absolute;
+  top: 50%;
+  font-size: 1.6rem;
+  transform: translateY(-50%);
+  animation: pop-in 0.35s backwards;
+}
+.w-lineup-point.left {
+  right: 100%;
+}
+.w-lineup-point.right {
+  left: 100%;
+}
+.w-lineup-sides {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+.answer-pic {
+  display: block;
+  width: 56px;
+  margin: 0 auto 4px;
+}
+.answer-pic .w-lineup-row {
+  font-size: 2.2rem;
+}
+.answer-pic .w-lineup-item {
+  padding: 0;
+}

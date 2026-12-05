@@ -401,12 +401,17 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
                 return (
                   <button
                     key={c}
-                    className={`answer ${cls}${q.answerFormat === 'time' ? ' wordy' : ''}`}
+                    className={`answer ${cls}${q.answerFormat === 'time' || q.answerFormat === 'label' ? ' wordy' : ''}`}
                     data-value={c}
                     disabled={phase !== 'ask' || tried.includes(c)}
                     onClick={() => answer(c)}
                   >
-                    {formatAnswer(c, q.answerFormat)}
+                    {q.tileVisuals?.[c] && (
+                      <span className="answer-pic">
+                        <VisualModel visual={q.tileVisuals[c]} />
+                      </span>
+                    )}
+                    {formatAnswer(c, q.answerFormat, q.labels)}
                   </button>
                 );
               })}

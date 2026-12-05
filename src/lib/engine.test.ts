@@ -22,7 +22,7 @@ describe('question templates', () => {
     }
   });
 
-  it('every template makes valid questions across many seeds', () => {
+  it('every template makes valid questions across many seeds', { timeout: 30000 }, () => {
     for (const template of TEMPLATES) {
       for (let seed = 1; seed <= 500; seed++) {
         const q = makeQuestion(template, mulberry32(seed));
@@ -61,7 +61,15 @@ describe('question templates', () => {
         if (i?.kind === 'shade') expect(q.answer > 0 && q.answer < i.parts, where).toBe(true);
         expect(q.hints.length, where).toBeGreaterThanOrEqual(2);
         if (q.answerFormat !== 'score') {
-          const spoken = q.answerFormat === 'time' ? timeWords(q.answer) : q.answerFormat === 'fraction' ? fractionWords(q.answer) : String(q.answer);
+          const spoken =
+            q.answerFormat === 'time'
+              ? timeWords(q.answer)
+              : q.answerFormat === 'fraction'
+                ? fractionWords(q.answer)
+                : q.answerFormat === 'label'
+                  ? q.labels![q.answer]
+                  : String(q.answer);
+          if (q.answerFormat === 'label') expect(q.choices.every((c) => q.labels![c] !== undefined), where).toBe(true);
           expect(q.walkthrough, where).toContain(spoken);
         }
         expect(q.hintVisuals, where).toHaveLength(3);
@@ -75,6 +83,11 @@ describe('question templates', () => {
           if (v.kind === 'groups') expect(v.groups * v.size, where).toBeLessThanOrEqual(60);
           if (v.kind === 'fractionShape') expect(v.shaded < v.parts, where).toBe(true);
           if (v.kind === 'clock') expect(v.minute % 5 === 0 && v.hour >= 1 && v.hour <= 12, where).toBe(true);
+          if (v.kind === 'ruler') expect(v.length >= 1 && v.length <= 15, where).toBe(true);
+          if (v.kind === 'blockGraph') expect(v.columns.every((c) => c.value >= 0 && c.value <= 12), where).toBe(true);
+          if (v.kind === 'pictogram') expect(v.rows.every((r) => r.count % (v.per ?? 1) === 0 && r.count / (v.per ?? 1) <= 10), where).toBe(true);
+          if (v.kind === 'tally') expect(v.count >= 1 && v.count <= 25, where).toBe(true);
+          if (v.kind === 'line-up') expect(v.items.length <= 6, where).toBe(true);
         }
       }
     }

@@ -4,8 +4,8 @@ import { IslandArt } from '../../components/Islands';
 import { Monty } from '../../components/Monty';
 import { BookIcon, LampIcon, LockIcon, PlayIcon, ShopIcon, StarIcon } from '../../components/icons';
 import { starsToSpend } from '../../lib/rewards';
-import type { WorldId } from '../../lib/content/types';
-import { WORLDS, worldById } from '../../lib/content/worlds';
+import type { SeaId, WorldId } from '../../lib/content/types';
+import { SEAS, WORLDS, worldById } from '../../lib/content/worlds';
 import { localDate } from '../../lib/data/util';
 import { isWorldUnlocked, suggestedWorld, worldStars } from '../../lib/engine';
 import { useChild } from '../../lib/useChild';
@@ -18,13 +18,23 @@ import './play.css';
 
 /** Island positions on the map, in % of the map's width and height. */
 const SPOTS: Record<WorldId, [number, number]> = {
-  'counting-cove': [11, 80],
-  'bond-bay': [27, 52],
-  'plus-peaks': [44, 76],
-  'times-town': [58, 54],
-  'fraction-falls': [71, 78],
-  'coin-castle': [83, 44],
-  'clock-island': [91, 71],
+  // Sunny Sea
+  'counting-cove': [11, 78],
+  'bond-bay': [25, 40],
+  'plus-peaks': [38, 80],
+  'times-town': [52, 42],
+  'coin-castle': [66, 78],
+  'clock-island': [80, 40],
+  'fraction-falls': [91, 78],
+  // Far Away Worlds: along the top, then back along the bottom
+  'minus-glacier': [11, 30],
+  'measure-jungle': [36, 36],
+  'tally-dunes': [61, 30],
+  'pattern-reef': [86, 36],
+  'share-volcano': [86, 76],
+  'candy-doubles': [61, 80],
+  'compass-clouds': [36, 76],
+  'shape-space': [11, 80],
 };
 
 export function WorldMap() {
@@ -33,6 +43,7 @@ export function WorldMap() {
   const { child, progress, loading } = useChild(childId);
   const [selected, setSelected] = useState<WorldId | null>(null);
   const [fresh, setFresh] = useState<WorldId | null>(null);
+  const [chosenSea, setSea] = useState<SeaId | null>(null);
   const joke = useJoke();
   const greeted = useRef(false);
 
@@ -41,6 +52,7 @@ export function WorldMap() {
   const placed = Boolean(child?.placedAt);
   const target = selected ?? suggestedWorld(year, mastery);
   const lampLit = progress?.daysPlayed.includes(localDate()) ?? false;
+  const sea = chosenSea ?? (placed ? worldById(target).sea : 'sunny-sea');
 
   const bubbleText = !placed
     ? line('firstWorld')
@@ -92,12 +104,33 @@ export function WorldMap() {
       return say(before ? line('lockedAfter', { world: worldById(before).name }) : line('locked'));
     }
     setSelected(id);
+    setSea(worldById(id).sea);
     joke.clear();
     say(line('mapSuggest', { world: worldById(id).name }));
   };
 
-  const ordered = [...WORLDS].sort((a, b) => a.unlockOrder - b.unlockOrder);
-  const [mx, my] = SPOTS[placed ? target : 'counting-cove'];
+  const ordered = WORLDS.filter((w) => w.sea === sea).sort((a, b) => a.unlockOrder - b.unlockOrder);
+  const here = placed && worldById(target).sea === sea ? target : ordered[0].id;
+  const [mx, my] = SPOTS[here];
+  const seaInfo = SEAS.find((x) => x.id === sea)!;
+  const otherSea = SEAS.find((x) => x.id !== sea)!;
+  const firstOther = WORLDS.filter((w) => w.sea === otherSea.id).sort((a, b) => a.unlockOrder - b.unlockOrder)[0];
+  const otherOpen = placed && isWorldUnlocked(firstOther.id, year, mastery);
+  // Looking at a sea that hasn't opened yet: say which island opens it.
+  const seaGate = ordered[0].requires && !(placed && isWorldUnlocked(ordered[0].id, year, mastery)) ? worldById(ordered[0].requires).name : null;
+
+  const switchSea = () => {
+    setSea(otherSea.id);
+    joke.clear();
+    const open = WORLDS.filter((w) => w.sea === otherSea.id && placed && isWorldUnlocked(w.id, year, mastery));
+    if (open.length) {
+      const next = open[open.length - 1].id;
+      setSelected(next);
+      say(line('mapSuggest', { world: worldById(next).name }));
+    } else if (firstOther.requires) {
+      say(line('seaLocked', { world: worldById(firstOther.requires).name }));
+    }
+  };
 
   return (
     <main className="play map-page">
@@ -134,7 +167,13 @@ export function WorldMap() {
               {joke.text.a && <strong>{joke.text.a}</strong>}
             </span>
           ) : (
-            <span>{fresh && target === fresh ? line('unlocked', { world: worldById(fresh).name }, () => 0) : bubbleText}</span>
+            <span>
+              {seaGate
+                ? line('seaLocked', { world: seaGate })
+                : fresh && target === fresh
+                  ? line('unlocked', { world: worldById(fresh).name }, () => 0)
+                  : bubbleText}
+            </span>
           )}
         </div>
         <button className="btn btn-primary" onClick={play}>
@@ -142,6 +181,24 @@ export function WorldMap() {
         </button>
         <button className="btn btn-soft joke-btn" onClick={joke.tell}>
           😂 Tell me a joke
+        </button>
+      </div>
+
+      <div className="sea-bar">
+        <div className="sea-title">
+          <strong>{seaInfo.name}</strong>
+          <span>
+            World {seaInfo.number} · {ordered.length} islands
+          </span>
+        </div>
+        <button className={`btn ${otherOpen ? 'btn-primary' : 'btn-outline'} sea-switch`} onClick={switchSea}>
+          {sea === 'sunny-sea' ? (
+            <>
+              {!otherOpen && <LockIcon />} {otherSea.name} ›
+            </>
+          ) : (
+            <>‹ {otherSea.name}</>
+          )}
         </button>
       </div>
 
@@ -208,13 +265,16 @@ export function WorldMap() {
                     </span>
                   )}
                 </span>
-                <span className="island-name">{w.name}</span>
+                <span className="island-name">
+                  {w.name}
+                  <small className="island-topic">{w.topic}</small>
+                </span>
                 {fresh === w.id && <span className="island-new">New!</span>}
               </button>
             );
           })}
 
-          <div className="map-monty" style={{ left: `${mx > 20 ? mx - 12 : mx + 12}%`, top: `${my - 2}%` }}>
+          <div className="map-monty" style={{ left: `${mx > 20 ? mx - 11 : mx + 11}%`, top: `${my + 8}%` }}>
             <button className="monty-tap" aria-label="Tell me a joke" onClick={joke.tell}>
               <Monty colour={child.avatar} outfit={child.outfit} expression={joke.laughing ? 'cheering' : 'happy'} size={130} title="" />
             </button>

@@ -840,3 +840,41 @@
   font-weight: 800;
   font-size: 1.15rem;
 }
+
+/* Two seas on the map */
+.sea-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.sea-title {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.sea-title strong {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  line-height: 1.1;
+}
+.sea-title span {
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.sea-switch svg {
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+}
+.island-name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+.island-topic {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}

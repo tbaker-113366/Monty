@@ -1,4 +1,5 @@
 import type { Frame, Place, Visual } from '../lib/content/types';
+import { Arrow, BlockGraph, Heights, LineUp, Pattern, Pictogram, Ruler, Shape, Tally } from './WorldVisuals';
 import './visuals.css';
 
 const COLOURS = { blue: 'var(--monty-blue)', orange: 'var(--horn-orange)' };
@@ -42,6 +43,24 @@ function VisualBody({ visual, choices }: { visual: Visual; choices: number[] }) 
       return <Coins coins={visual.coins} countOn={visual.countOn} />;
     case 'clock':
       return <Clock {...visual} />;
+    case 'ruler':
+      return <Ruler {...visual} />;
+    case 'heights':
+      return <Heights {...visual} />;
+    case 'tally':
+      return <Tally {...visual} />;
+    case 'pictogram':
+      return <Pictogram {...visual} />;
+    case 'blockGraph':
+      return <BlockGraph {...visual} />;
+    case 'pattern':
+      return <Pattern {...visual} />;
+    case 'shape':
+      return <Shape {...visual} />;
+    case 'arrow':
+      return <Arrow {...visual} />;
+    case 'line-up':
+      return <LineUp {...visual} />;
     default:
       return null;
   }

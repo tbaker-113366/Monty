@@ -1,14 +1,29 @@
 import type { Skill, World, WorldId } from './types';
 
 export const WORLDS: World[] = [
-  { id: 'counting-cove', name: 'Counting Cove', badge: '123', available: true, unlockOrder: 1 },
-  { id: 'bond-bay', name: 'Bond Bay', badge: '10', available: true, unlockOrder: 2, requires: 'counting-cove' },
-  { id: 'plus-peaks', name: 'Plus Peaks', badge: '+', available: true, unlockOrder: 3, requires: 'bond-bay' },
-  { id: 'times-town', name: 'Times Town', badge: '×', available: true, unlockOrder: 4, requires: 'plus-peaks' },
-  { id: 'fraction-falls', name: 'Fraction Falls', badge: '½', available: true, unlockOrder: 5, requires: 'times-town' },
-  { id: 'coin-castle', name: 'Coin Castle', badge: '£', available: true, unlockOrder: 6, requires: 'fraction-falls' },
-  { id: 'clock-island', name: 'Clock Island', badge: '3:00', available: true, unlockOrder: 7, requires: 'coin-castle' },
+  // Sunny Sea: World 1
+  { id: 'counting-cove', name: 'Counting Cove', topic: 'Counting & place value', badge: '123', sea: 'sunny-sea', available: true, unlockOrder: 1 },
+  { id: 'bond-bay', name: 'Bond Bay', topic: 'Number bonds to 10 & 20', badge: '10', sea: 'sunny-sea', available: true, unlockOrder: 2, requires: 'counting-cove' },
+  { id: 'plus-peaks', name: 'Plus Peaks', topic: 'Adding', badge: '+', sea: 'sunny-sea', available: true, unlockOrder: 3, requires: 'bond-bay' },
+  { id: 'times-town', name: 'Times Town', topic: '2, 5 & 10 times tables', badge: '×', sea: 'sunny-sea', available: true, unlockOrder: 4, requires: 'plus-peaks' },
+  { id: 'coin-castle', name: 'Coin Castle', topic: 'Money', badge: '£', sea: 'sunny-sea', available: true, unlockOrder: 5, requires: 'times-town' },
+  { id: 'clock-island', name: 'Clock Island', topic: 'Telling the time', badge: '3:00', sea: 'sunny-sea', available: true, unlockOrder: 6, requires: 'coin-castle' },
+  { id: 'fraction-falls', name: 'Fraction Falls', topic: 'Halves & quarters', badge: '½', sea: 'sunny-sea', available: true, unlockOrder: 7, requires: 'clock-island' },
+  // Far Away Worlds: World 2, opens after Fraction Falls
+  { id: 'minus-glacier', name: 'Minus Glacier', topic: 'Take away', badge: '−', sea: 'far-away', available: true, unlockOrder: 8, requires: 'fraction-falls' },
+  { id: 'measure-jungle', name: 'Measure Jungle', topic: 'Length & height', badge: 'cm', sea: 'far-away', available: true, unlockOrder: 9, requires: 'minus-glacier' },
+  { id: 'tally-dunes', name: 'Tally Dunes', topic: 'Charts & tallies', badge: 'IIII', sea: 'far-away', available: true, unlockOrder: 10, requires: 'measure-jungle' },
+  { id: 'pattern-reef', name: 'Pattern Reef', topic: 'Patterns & odd/even', badge: '○△', sea: 'far-away', available: true, unlockOrder: 11, requires: 'tally-dunes' },
+  { id: 'share-volcano', name: 'Share Volcano', topic: 'Sharing & grouping', badge: '÷', sea: 'far-away', available: true, unlockOrder: 12, requires: 'pattern-reef' },
+  { id: 'candy-doubles', name: 'Candy Doubles', topic: 'Doubling & halving', badge: '×2', sea: 'far-away', available: true, unlockOrder: 13, requires: 'share-volcano' },
+  { id: 'compass-clouds', name: 'Compass Clouds', topic: 'Position & direction', badge: 'N', sea: 'far-away', available: true, unlockOrder: 14, requires: 'candy-doubles' },
+  { id: 'shape-space', name: 'Shape Space', topic: '2D & 3D shapes', badge: '△□', sea: 'far-away', available: true, unlockOrder: 15, requires: 'compass-clouds' },
 ];
+
+export const SEAS = [
+  { id: 'sunny-sea', name: 'Sunny Sea', number: 1 },
+  { id: 'far-away', name: 'Far Away Worlds', number: 2 },
+] as const;
 
 /** National Curriculum (England) number strands, Years 1–3. */
 export const SKILLS: Skill[] = [
@@ -50,6 +65,46 @@ export const SKILLS: Skill[] = [
   { id: 'ci-quarter', world: 'clock-island', year: 2, name: 'Quarter past and quarter to', curriculumRef: 'Y2 M: tell and write the time to five minutes, including quarter past/to the hour', unlockOrder: 2 },
   { id: 'ci-five-minutes', world: 'clock-island', year: 2, name: 'Time to 5 minutes', curriculumRef: 'Y2 M: tell and write the time to five minutes, including quarter past/to the hour', unlockOrder: 3 },
   { id: 'ci-duration', world: 'clock-island', year: 3, name: 'How long it takes', curriculumRef: 'Y3 M: compare durations of events', unlockOrder: 4 },
+  // Minus Glacier — subtraction
+  { id: 'mg-take-10', world: 'minus-glacier', year: 1, name: 'Taking away within 10', curriculumRef: 'Y1 AS: read, write and interpret mathematical statements involving subtraction (−) and equals (=) signs', unlockOrder: 1 },
+  { id: 'mg-count-back', world: 'minus-glacier', year: 1, name: 'Counting back within 20', curriculumRef: 'Y1 AS: subtract one-digit and two-digit numbers to 20, including zero', unlockOrder: 2 },
+  { id: 'mg-difference', world: 'minus-glacier', year: 2, name: 'Finding the difference', curriculumRef: 'Y2 AS: solve problems with subtraction, including finding the difference', unlockOrder: 3 },
+  { id: 'mg-sub-2digit', world: 'minus-glacier', year: 2, name: 'Taking ones from a 2-digit number', curriculumRef: 'Y2 AS: subtract numbers mentally, including a two-digit number and ones', unlockOrder: 4 },
+  // Measure Jungle — length and height
+  { id: 'mj-taller', world: 'measure-jungle', year: 1, name: 'Tallest and shortest', curriculumRef: 'Y1 M: compare, describe and solve practical problems for lengths and heights (long/short, tall/short)', unlockOrder: 1 },
+  { id: 'mj-ruler', world: 'measure-jungle', year: 1, name: 'Measuring in centimetres', curriculumRef: 'Y1 M: measure and begin to record lengths and heights', unlockOrder: 2 },
+  { id: 'mj-order', world: 'measure-jungle', year: 2, name: 'Ordering lengths', curriculumRef: 'Y2 M: compare and order lengths and record the results using >, < and =', unlockOrder: 3 },
+  { id: 'mj-metres', world: 'measure-jungle', year: 3, name: 'Metres and centimetres', curriculumRef: 'Y3 M: measure, compare, add and subtract lengths (m/cm)', unlockOrder: 4 },
+  // Tally Dunes — statistics (from Year 2)
+  { id: 'td-tally', world: 'tally-dunes', year: 2, name: 'Reading tally marks', curriculumRef: 'Y2 S: interpret and construct simple tally charts', unlockOrder: 1 },
+  { id: 'td-pictogram', world: 'tally-dunes', year: 2, name: 'Reading pictograms', curriculumRef: 'Y2 S: interpret and construct simple pictograms', unlockOrder: 2 },
+  { id: 'td-block-graph', world: 'tally-dunes', year: 2, name: 'Block graphs: how many more?', curriculumRef: 'Y2 S: ask and answer questions about totalling and comparing categorical data', unlockOrder: 3 },
+  { id: 'td-key', world: 'tally-dunes', year: 3, name: 'Pictograms where a picture is 2', curriculumRef: 'Y3 S: interpret and present data using pictograms with scales', unlockOrder: 4 },
+  // Pattern Reef — patterns, counting in steps, odd and even
+  { id: 'pr-shape-pattern', world: 'pattern-reef', year: 1, name: 'What comes next?', curriculumRef: 'Y1 G: recognise and create repeating patterns with objects and shapes (non-statutory)', unlockOrder: 1 },
+  { id: 'pr-count-2-5-10', world: 'pattern-reef', year: 1, name: 'Counting in 2s, 5s and 10s', curriculumRef: 'Y1 NPV: count in multiples of twos, fives and tens', unlockOrder: 2 },
+  { id: 'pr-odd-even', world: 'pattern-reef', year: 2, name: 'Odd and even', curriculumRef: 'Y2 MD: recognise odd and even numbers', unlockOrder: 3 },
+  { id: 'pr-count-big-steps', world: 'pattern-reef', year: 3, name: 'Counting in 4s, 8s, 50s and 100s', curriculumRef: 'Y3 NPV: count from 0 in multiples of 4, 8, 50 and 100', unlockOrder: 4 },
+  // Share Volcano — division (from Year 2)
+  { id: 'sv-share', world: 'share-volcano', year: 2, name: 'Sharing fairly', curriculumRef: 'Y2 MD: solve problems involving division, using materials and arrays', unlockOrder: 1 },
+  { id: 'sv-groups', world: 'share-volcano', year: 2, name: 'Making equal groups', curriculumRef: 'Y2 MD: calculate mathematical statements for division within the multiplication tables', unlockOrder: 2 },
+  { id: 'sv-divide-2-5-10', world: 'share-volcano', year: 2, name: 'Dividing by 2, 5 and 10', curriculumRef: 'Y2 MD: recall and use division facts for the 2, 5 and 10 multiplication tables', unlockOrder: 3 },
+  { id: 'sv-divide-3-4-8', world: 'share-volcano', year: 3, name: 'Dividing by 3, 4 and 8', curriculumRef: 'Y3 MD: recall and use division facts for the 3, 4 and 8 multiplication tables', unlockOrder: 4 },
+  // Candy Doubles — doubling and halving
+  { id: 'cd-doubles-10', world: 'candy-doubles', year: 1, name: 'Doubles to 10', curriculumRef: 'Y1 MD: solve one-step problems involving multiplication, using concrete objects (doubles)', unlockOrder: 1 },
+  { id: 'cd-doubles-20', world: 'candy-doubles', year: 1, name: 'Doubles to 20', curriculumRef: 'Y1 AS: represent and use number bonds within 20 (doubles)', unlockOrder: 2 },
+  { id: 'cd-halves', world: 'candy-doubles', year: 1, name: 'Halving even numbers', curriculumRef: 'Y1 F: find a half of a quantity', unlockOrder: 3 },
+  { id: 'cd-near-doubles', world: 'candy-doubles', year: 2, name: 'Near doubles', curriculumRef: 'Y2 AS: recall and use addition facts to 20 fluently, and derive related facts', unlockOrder: 4 },
+  // Compass Clouds — position and direction
+  { id: 'cp-left-right', world: 'compass-clouds', year: 1, name: 'Left and right', curriculumRef: 'Y1 G: describe position, direction and movement', unlockOrder: 1 },
+  { id: 'cp-turns', world: 'compass-clouds', year: 1, name: 'Quarter and half turns', curriculumRef: 'Y1 G: describe movement, including whole, half, quarter and three-quarter turns', unlockOrder: 2 },
+  { id: 'cp-compass', world: 'compass-clouds', year: 2, name: 'North, east, south and west', curriculumRef: 'Y2 G: use mathematical vocabulary to describe position, direction and movement, including rotation clockwise and anticlockwise', unlockOrder: 3 },
+  // Shape Space — 2D and 3D shapes
+  { id: 'ss-2d-names', world: 'shape-space', year: 1, name: 'Naming 2D shapes', curriculumRef: 'Y1 G: recognise and name common 2-D shapes', unlockOrder: 1 },
+  { id: 'ss-3d-names', world: 'shape-space', year: 1, name: 'Naming 3D shapes', curriculumRef: 'Y1 G: recognise and name common 3-D shapes', unlockOrder: 2 },
+  { id: 'ss-sides', world: 'shape-space', year: 2, name: 'Sides and corners', curriculumRef: 'Y2 G: identify and describe the properties of 2-D shapes, including the number of sides', unlockOrder: 3 },
+  { id: 'ss-faces', world: 'shape-space', year: 2, name: 'Faces of 3D shapes', curriculumRef: 'Y2 G: identify and describe the properties of 3-D shapes, including the number of edges, vertices and faces', unlockOrder: 4 },
+  { id: 'ss-right-angles', world: 'shape-space', year: 3, name: 'Right angles in shapes', curriculumRef: 'Y3 G: recognise angles as a property of shape; identify right angles', unlockOrder: 5 },
 ];
 
 export const worldById = (id: WorldId) => WORLDS.find((w) => w.id === id)!;

@@ -55,14 +55,14 @@ export function ContentReview() {
                   <p className="ref">{skill.curriculumRef}</p>
                   {q.interaction && q.interaction.kind !== 'keypad' && (
                     <p>
-                      How they answer: <b>{INTERACTION_NAMES[q.interaction.kind]}</b> · answer {formatAnswer(q.answer, q.answerFormat)}
+                      How they answer: <b>{INTERACTION_NAMES[q.interaction.kind]}</b> · answer {formatAnswer(q.answer, q.answerFormat, q.labels)}
                     </p>
                   )}
                   {(!q.interaction || q.interaction.kind === 'keypad') && <p>
                     {q.interaction ? 'Keypad. Likely answers: ' : 'Answer tiles: '}
                     {q.choices.map((c) => (
                       <span key={c} className={`tile${c === q.answer ? ' right' : ''}`}>
-                        {formatAnswer(c, q.answerFormat)}
+                        {formatAnswer(c, q.answerFormat, q.labels)}
                         {c !== q.answer && <small>{q.mistakeFor[c]}</small>}
                       </span>
                     ))}
@@ -101,7 +101,7 @@ function TryIt({ q }: { q: Question }) {
         q={q}
         phase={phase}
         onSubmit={(n) => {
-          setResult(n === q.answer ? 'Right!' : `Not yet: ${formatAnswer(n, q.answerFormat)}`);
+          setResult(n === q.answer ? 'Right!' : `Not yet: ${formatAnswer(n, q.answerFormat, q.labels)}`);
           if (n === q.answer) setPhase('right');
         }}
       />
