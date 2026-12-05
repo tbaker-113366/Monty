@@ -21,7 +21,10 @@ class FakeUtterance {
   lang = '';
   rate = 1;
   pitch = 1;
-  constructor(public text: string) {}
+  text: string;
+  constructor(text: string) {
+    this.text = text;
+  }
 }
 
 let voice: typeof import('./voice');
