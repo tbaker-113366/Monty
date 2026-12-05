@@ -260,3 +260,20 @@ describe('no repeated questions', () => {
     }
   }, 30000);
 });
+
+describe('answer tiles', () => {
+  it('the right answer is not usually in the same place', async () => {
+    const { makeQuestion } = await import('./engine');
+    for (const t of TEMPLATES) {
+      const places = [0, 0, 0, 0];
+      let n = 0;
+      for (let i = 0; i < 300; i++) {
+        const q = makeQuestion(t);
+        if (q.choices.length !== 4) continue;
+        places[q.choices.indexOf(q.answer)] += 1;
+        n += 1;
+      }
+      if (n) expect(Math.max(...places) / n, `${t.id}: ${places.join('/')}`).toBeLessThan(0.5);
+    }
+  }, 30000);
+});
