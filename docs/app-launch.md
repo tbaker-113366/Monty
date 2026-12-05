@@ -4,7 +4,7 @@ The apps are the same React app as the website, wrapped with [Capacitor](https:/
 
 ## What's already in place
 
-- **Native projects** for iOS (Swift Package Manager, no CocoaPods) and Android, app id `com.montymaths.app`, name "Monty".
+- **Native projects** for iOS (Swift Package Manager, no CocoaPods) and Android, app id `io.getmonty.app`, name "Monty".
 - **Icons and splash screens** for every size, made from `assets/icon-only.png` (1024×1024) and `assets/splash.png`. To change them, replace those files and run `npx @capacitor/assets generate --ios --android --iconBackgroundColor '#4b57e3' --splashBackgroundColor '#fff8ec'`.
 - **App behaviour** (`src/lib/platform.ts`, `isApp`):
   - No Stripe in the app. Apple and Google require their own in-app purchase for subscriptions, so the trial step asks for a **pilot code** instead, and the billing buttons are hidden. Families who already pay on the website just sign in.

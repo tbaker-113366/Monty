@@ -7,7 +7,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * here (and in ios/ and android/) before the first upload if you want a different one.
  */
 const config: CapacitorConfig = {
-  appId: 'com.montymaths.app',
+  appId: 'io.getmonty.app',
   appName: 'Monty',
   webDir: 'dist',
   backgroundColor: '#fff8ec',

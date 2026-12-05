@@ -1,4 +1,4 @@
-package com.montymaths.app;
+package io.getmonty.app;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

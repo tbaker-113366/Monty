@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Monty</string>
     <string name="title_activity_main">Monty</string>
-    <string name="package_name">com.montymaths.app</string>
-    <string name="custom_url_scheme">com.montymaths.app</string>
+    <string name="package_name">io.getmonty.app</string>
+    <string name="custom_url_scheme">io.getmonty.app</string>
 </resources>
