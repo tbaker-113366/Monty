@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { IslandArt } from '../../components/Islands';
 import { Monty } from '../../components/Monty';
-import { BookIcon, LampIcon, LockIcon, ShopIcon, StarIcon } from '../../components/icons';
+import { BookIcon, LampIcon, LockIcon, ScrollIcon, ShopIcon, StarIcon } from '../../components/icons';
 import { starsToSpend } from '../../lib/rewards';
 import type { SeaId, WorldId } from '../../lib/content/types';
 import { SEAS, WORLDS, worldById } from '../../lib/content/worlds';
@@ -10,6 +10,8 @@ import { localDate } from '../../lib/data/util';
 import { isWorldUnlocked, suggestedWorld, worldStars } from '../../lib/engine';
 import { CrewMember, guestFor } from '../../components/Crew';
 import { useChild } from '../../lib/useChild';
+import { store, type Task } from '../../lib/data';
+import { tasksToShow } from '../../lib/tasks';
 import { allLines, line } from '../../lib/voice/lines';
 import { JOKES, LAUGHS } from '../../lib/voice/jokes';
 import { danceTune } from '../../lib/voice/sounds';
@@ -69,6 +71,20 @@ export function WorldMap() {
   const tall = useTallMap();
   const scroller = useRef<HTMLDivElement>(null);
   const spot = (id: WorldId) => (tall ? turn(SPOTS[id]) : SPOTS[id]);
+  /** Tasks a grown-up has set, waiting on the map (null until loaded). */
+  const [tasks, setTasks] = useState<Task[] | null>(null);
+
+  useEffect(() => {
+    if (!childId) return;
+    let live = true;
+    store
+      .tasksFor(childId)
+      .then((all) => live && setTasks(tasksToShow(all)))
+      .catch(() => live && setTasks([]));
+    return () => {
+      live = false;
+    };
+  }, [childId]);
 
   const mastery = progress?.mastery ?? {};
   const year = child?.schoolYear ?? 1;
@@ -84,9 +100,12 @@ export function WorldMap() {
     el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [tall, target, sea, child]);
 
+  const waiting = placed && tasks?.length ? line(tasks.some((t) => t.setter === 'teacher') ? 'taskWaitingTeacher' : 'taskWaitingGrownUp') : null;
   const bubbleText = !placed
     ? line('firstWorld')
-    : lampLit && !selected
+    : waiting && !selected
+      ? waiting
+      : lampLit && !selected
       ? line('mapDone')
       : line('mapSuggest', { world: worldById(target).name });
 
@@ -96,7 +115,8 @@ export function WorldMap() {
   }, []);
 
   useEffect(() => {
-    if (!child || !progress || greeted.current) return;
+    // Wait for the tasks too, so Monty mentions one if it's waiting.
+    if (!child || !progress || !tasks || greeted.current) return;
     greeted.current = true;
     const hello = placed ? line('greet', { name: child.nickname }) : line('hello', { name: child.nickname });
     // An island that has opened since the last visit gets a celebration. Which islands
@@ -120,7 +140,7 @@ export function WorldMap() {
       return;
     }
     say(`${hello} ${bubbleText}`);
-  }, [child, progress, placed, bubbleText]);
+  }, [child, progress, tasks, placed, bubbleText]);
 
   if (loading) return null;
   if (!child) return <Navigate to="/app/play" replace />;
@@ -185,6 +205,16 @@ export function WorldMap() {
         <span className="pill" aria-label={`${progress ? starsToSpend(progress) : 0} stars to spend`}>
           <StarIcon /> {progress ? starsToSpend(progress) : 0}
         </span>
+        {placed && !!tasks?.length && (
+          <Link
+            to={`/app/play/${child.id}/tasks`}
+            className="icon-btn task-btn"
+            aria-label={tasks.length === 1 ? 'A game a grown-up set for you' : `${tasks.length} games grown-ups set for you`}
+          >
+            <ScrollIcon />
+            {tasks.length > 1 && <span className="task-count">{tasks.length}</span>}
+          </Link>
+        )}
         <Link to={`/app/play/${child.id}/shop`} className="icon-btn" aria-label="Monty's shop">
           <ShopIcon />
         </Link>

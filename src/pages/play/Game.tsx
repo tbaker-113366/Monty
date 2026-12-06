@@ -4,14 +4,16 @@ import { Monty, type Expression } from '../../components/Monty';
 import { BulbIcon, HomeIcon, SpeakerIcon, StarIcon } from '../../components/icons';
 import { VisualModel } from '../../components/Visuals';
 import { Activity } from '../../components/Activities';
-import type { Question, WorldId } from '../../lib/content/types';
-import { worldById } from '../../lib/content/worlds';
-import { store } from '../../lib/data';
+import type { MistakeTag, Question, WorldId } from '../../lib/content/types';
+import { skillById, worldById } from '../../lib/content/worlds';
+import { store, type Task } from '../../lib/data';
+import { isOpen, taskHeading, topMistakes } from '../../lib/tasks';
 import {
   BREAK_AFTER_MS,
   Warmup,
   masteryOf,
   planSession,
+  planTask,
   similarQuestion,
   starsFor,
   updateMastery,
@@ -48,10 +50,12 @@ const because = (q: Question) => {
  * run in code from pre-written lines.
  */
 export function Game({ warmup = false }: { warmup?: boolean }) {
-  const { childId, worldId } = useParams();
+  const { childId, worldId, taskId } = useParams();
   const navigate = useNavigate();
   const { child, progress, loading } = useChild(childId);
   const { refresh } = useFamily();
+  /** A task's round: the task, once loaded (undefined while loading, null for an island's round). */
+  const [task, setTask] = useState<Task | null | undefined>(taskId ? undefined : null);
 
   // Mutable game state lives in a ref so async speech callbacks never read stale values.
   const g = useRef({
@@ -78,7 +82,31 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
     savedPlayed: 0,
     onScreen: true,
     ended: false,
+    /** For the grown-up who set a task: right first time, hints and mistakes in this round. */
+    task: null as Task | null,
+    firstTry: 0,
+    hints: 0,
+    mistakes: [] as (MistakeTag | null)[],
+    masteryBefore: 0,
   });
+
+  // A task's round: find the task, and go back to the map if it has gone (closed, or already done).
+  useEffect(() => {
+    if (!taskId || !childId) return;
+    let live = true;
+    store
+      .tasksFor(childId)
+      .then((all) => {
+        if (!live) return;
+        const t = all.find((x) => x.id === taskId && isOpen(x)) ?? null;
+        if (!t) navigate(`/app/play/${childId}`, { replace: true });
+        setTask(t);
+      })
+      .catch(() => live && navigate(`/app/play/${childId}`, { replace: true }));
+    return () => {
+      live = false;
+    };
+  }, [taskId, childId, navigate]);
   const [restUntil, setRestUntil] = useState<Date | null>(null);
 
   const [q, setQ] = useState<Question | null>(null);
@@ -154,6 +182,25 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
         setRestUntil(until);
         store.setScreenLock(childId!, until.toISOString()).catch(console.error);
       }
+      // Only a finished round counts towards a task; one stopped by a break or the timer stays on the map.
+      let taskLine = '';
+      if (kind === 'done' && s.task) {
+        const t = s.task;
+        try {
+          await store.finishTaskPlay(t.id, childId!, {
+            at: new Date().toISOString(),
+            questions: t.questionCount,
+            rightFirstTime: s.firstTry,
+            hints: s.hints,
+            mistakes: topMistakes(s.mistakes).slice(0, 5),
+            masteryBefore: s.masteryBefore,
+            masteryAfter: masteryOf(t.skillId, child!.schoolYear, s.mastery),
+          });
+          taskLine = line(t.playsDone + 1 >= t.times ? 'taskDone' : 'taskAgain');
+        } catch (e) {
+          console.error(e);
+        }
+      }
       try {
         if (s.sessionId) await store.tickSession(s.sessionId, s.played);
         if (s.warm) await store.savePlacement(childId!, s.warm.result());
@@ -169,6 +216,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
       if (!s.alive) return;
       setWon(rewards);
       const extra = [
+        taskLine,
         rewards.some((r) => r.type === 'sticker') ? line('sticker') : '',
         rewards.some((r) => r.type === 'outfit') ? line('outfit') : '',
       ].join(' ');
@@ -199,9 +247,11 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
   // Start once the child and their progress have loaded.
   useEffect(() => {
     const s = g.current;
-    if (!child || !progress || s.started) return;
+    if (!child || !progress || s.started || task === undefined) return;
     s.started = true;
     s.mastery = { ...progress.mastery };
+    s.task = task;
+    if (task) s.masteryBefore = masteryOf(task.skillId, child.schoolYear, s.mastery);
     s.startedAt = Date.now();
     s.lastTick = s.startedAt;
     s.limit = limitSeconds(child);
@@ -223,7 +273,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
         .catch(console.error);
     }
     store
-      .startSession(child.id)
+      .startSession(child.id, task?.id)
       .then((rec) => (s.sessionId = rec.id))
       .catch(console.error);
     if (warmup) {
@@ -240,13 +290,15 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
         .catch(() => [])
         .then((history) => {
           if (!s.alive) return;
-          s.queue = planSession(worldId as WorldId, child.schoolYear, s.mastery, Math.random, undefined, history);
+          s.queue = task
+            ? planTask({ skillId: task.skillId, focus: task.focus, length: task.questionCount }, child.schoolYear, s.mastery, Math.random, history)
+            : planSession(worldId as WorldId, child.schoolYear, s.mastery, Math.random, undefined, history);
           // The whole round is known now: have each question ready in Monty's voice before it comes up.
           warm([line('similar'), ...s.queue.map((x) => x.speech)], true);
           present(s.queue[0]);
         });
     }
-  }, [child, progress, warmup, worldId, present, speak]);
+  }, [child, progress, task, warmup, worldId, present, speak]);
 
   useEffect(() => {
     const s = g.current;
@@ -283,7 +335,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
     };
   }, [tick, end]);
 
-  if (loading) return null;
+  if (loading || task === undefined) return null;
   if (!child) return <Navigate to="/app/play" replace />;
   if (!warmup && !child.placedAt) return <Navigate to={`/app/play/${child.id}/warm-up`} replace />;
 
@@ -314,6 +366,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
     const n = hintsUsed;
     if (n >= 2) return walkthrough(question);
     setHintsUsed(n + 1);
+    g.current.hints += 1;
     setFace('encouraging');
     const lead = afterWrong ? (n === 0 ? line('wrong') : line('tryAgain')) : '';
     await speak(`${lead} ${question.hints[n]}`.trim());
@@ -350,6 +403,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
       setGuestMood('cheer');
       setFace('cheering');
       s.warm?.record(q, hintsUsed === 0);
+      if (hintsUsed === 0 && tried.length === 0 && !isFollowUp) s.firstTry += 1;
       saveMastery(q, outcome);
       // Three right first time in a row: Monty dances and sings, or next time tells a joke (not in the warm-up).
       s.streak = hintsUsed === 0 && tried.length === 0 ? s.streak + 1 : 0;
@@ -369,6 +423,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
       return;
     }
     s.streak = 0;
+    s.mistakes.push(q.mistakeFor[n] ?? null);
 
     if (s.warm) {
       // The warm-up never drills: show the answer kindly and move on.
@@ -428,8 +483,9 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
   // 0 = the question's picture, 1–2 = after each hint, 3 = the walkthrough.
   const visualStep = phase === 'walkthrough' && !warmup ? 3 : phase === 'right' ? Math.min(hintsUsed, 2) : hintsUsed;
   const visual = q ? (visualStep === 0 ? q.visual : q.hintVisuals[visualStep - 1]) : null;
-  const title = warmup ? 'Warm-up game' : worldById(worldId as WorldId).name;
-  const guest = warmup ? null : guestFor(worldId as WorldId, child.schoolYear);
+  const taskWorld = task ? skillById(task.skillId)?.world : undefined;
+  const title = warmup ? 'Warm-up game' : task ? taskHeading(task.skillId, task.focus) : worldById(worldId as WorldId).name;
+  const guest = warmup ? null : guestFor((taskWorld ?? worldId) as WorldId, child.schoolYear);
 
   return (
     <main className="play">

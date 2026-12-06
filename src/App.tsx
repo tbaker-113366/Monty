@@ -25,6 +25,7 @@ const Game = page(() => import('./pages/play/Game'), 'Game');
 const WhoIsPlaying = page(() => import('./pages/play/WhoIsPlaying'), 'WhoIsPlaying');
 const Shop = page(() => import('./pages/play/Shop'), 'Shop');
 const StickerBook = page(() => import('./pages/play/StickerBook'), 'StickerBook');
+const Tasks = page(() => import('./pages/play/Tasks'), 'Tasks');
 const WorldMap = page(() => import('./pages/play/WorldMap'), 'WorldMap');
 const RestGate = page(() => import('./pages/play/ScreenRest'), 'RestGate');
 
@@ -91,6 +92,8 @@ export default function App() {
           <Route path="/app/play/:childId" element={<Ready><RestGate><WorldMap /></RestGate></Ready>} />
           <Route path="/app/play/:childId/warm-up" element={<Ready><RestGate><Game warmup /></RestGate></Ready>} />
           <Route path="/app/play/:childId/world/:worldId" element={<Ready><RestGate><Game key="session" /></RestGate></Ready>} />
+          <Route path="/app/play/:childId/tasks" element={<Ready><RestGate><Tasks /></RestGate></Ready>} />
+          <Route path="/app/play/:childId/task/:taskId" element={<Ready><RestGate><Game key="task" /></RestGate></Ready>} />
           <Route path="/app/play/:childId/stickers" element={<Ready><RestGate><StickerBook /></RestGate></Ready>} />
           <Route path="/app/play/:childId/shop" element={<Ready><RestGate><Shop /></RestGate></Ready>} />
           <Route path="/app/parent" element={<Ready><ParentArea /></Ready>} />

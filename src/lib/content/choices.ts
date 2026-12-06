@@ -66,3 +66,9 @@ export function buildChoices(
   return { choices, mistakeFor };
 }
 
+
+/** The parts of a template a task's focus keeps (e.g. just the 4 times table), or all of them without one. */
+export function onlyFocus<T extends number>(parts: T[], focus?: readonly number[]): T[] {
+  const kept = focus ? parts.filter((p) => focus.includes(p)) : [];
+  return kept.length ? kept : parts;
+}

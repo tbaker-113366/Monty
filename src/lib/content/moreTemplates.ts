@@ -1,4 +1,4 @@
-import { buildChoices, randInt, shuffle } from './choices';
+import { buildChoices, onlyFocus, randInt, shuffle } from './choices';
 import { fractionCode as fc, fractionText, fractionWords, pence, timeCode as tc, timeWords } from './format';
 import type { MistakeTag, QuestionTemplate, Rng, Visual } from './types';
 
@@ -214,8 +214,9 @@ function tablesTemplate(id: string, skillId: string, tables: number[], difficult
     skillId,
     difficulty,
     approvedBy: null,
-    generate: (rng) => {
-      const table = pick(rng, tables);
+    focus: tables,
+    generate: (rng, focus) => {
+      const table = pick(rng, onlyFocus(tables, focus));
       const m = randInt(rng, 2, 10);
       const ans = m * table;
       const line = { kind: 'numberLine' as const, from: 0, to: table * 10, step: table };

@@ -22,8 +22,9 @@ export function mulberry32(seed: number): Rng {
 }
 
 let questionCounter = 0;
-export function makeQuestion(template: QuestionTemplate, rng: Rng = Math.random): Question {
+export function makeQuestion(template: QuestionTemplate, rng: Rng = Math.random, focus?: readonly number[]): Question {
   questionCounter += 1;
+  const narrowed = focus && template.focus ? focus : undefined;
   return {
     id: `${template.id}#${Date.now().toString(36)}${questionCounter}`,
     templateId: template.id,
@@ -31,7 +32,8 @@ export function makeQuestion(template: QuestionTemplate, rng: Rng = Math.random)
     difficulty: template.difficulty,
     answerFormat: template.answerFormat,
     labels: template.labels,
-    ...template.generate(rng),
+    ...template.generate(rng, narrowed),
+    ...(narrowed ? { focus: narrowed } : {}),
   };
 }
 
@@ -98,9 +100,12 @@ export function pickTemplate(
   skillId: string,
   mastery: number,
   rng: Rng = Math.random,
-  opts: { used?: Map<string, number>; weak?: Weakness } = {},
+  opts: { used?: Map<string, number>; weak?: Weakness; focus?: readonly number[] } = {},
 ): QuestionTemplate {
-  const options = templatesForSkill(skillId).sort((a, b) => a.difficulty - b.difficulty);
+  const all = templatesForSkill(skillId);
+  // A task on part of a skill (just the 4 times table) uses only the ways of asking that can keep to it.
+  const focused = opts.focus ? all.filter((t) => t.focus?.some((p) => opts.focus!.includes(p))) : [];
+  const options = (focused.length ? focused : all).sort((a, b) => a.difficulty - b.difficulty);
   if (options.length === 0) throw new Error(`No templates for skill ${skillId}`);
   if (options.length === 1) return options[0];
   // New skill: the easiest kind; getting there: any; nearly mastered: the hardest. Ties are picked
@@ -323,7 +328,38 @@ function interleave(ids: string[], rng: Rng) {
 
 /** After a walkthrough the child gets a similar question: same template, new numbers, and not one already in the round. */
 export const similarQuestion = (q: Question, rng: Rng = Math.random, round: Question[] = []) =>
-  freshQuestion(() => makeQuestion(templateById(q.templateId)!, rng), askedFrom([...round.filter((x) => x !== q), q]));
+  freshQuestion(() => makeQuestion(templateById(q.templateId)!, rng, q.focus), askedFrom([...round.filter((x) => x !== q), q]));
+
+// ───────────── Tasks ─────────────
+
+/** What a grown-up asks for when they set a task: one skill, maybe narrowed (the 4 times table), and how long. */
+export interface TaskPlan {
+  skillId: string;
+  focus: readonly number[] | null;
+  length: number;
+}
+
+/**
+ * A task's round: every question from the task's skill (and focus), pitched by the child's mastery,
+ * and coming at their weak spots a new way, just as an island's round does. No review from other skills.
+ */
+export function planTask(task: TaskPlan, year: Year, mastery: Mastery, rng: Rng = Math.random, history: PastAnswer[] = []) {
+  const weak = weakSpots(history).get(task.skillId);
+  const m = masteryOf(task.skillId, year, mastery);
+  const focus = task.focus?.length ? task.focus : undefined;
+  const asked: Asked = new Map();
+  const used = new Map<string, number>();
+  return Array.from({ length: task.length }, () => {
+    let tries = 0;
+    const q = freshQuestion(
+      () => makeQuestion(pickTemplate(task.skillId, m, rng, { used: tries++ < 8 ? used : undefined, weak, focus }), rng, focus),
+      asked,
+      40,
+    );
+    used.set(q.templateId, (used.get(q.templateId) ?? 0) + 1);
+    return q;
+  });
+}
 
 // ───────────── Warm-up placement ─────────────
 

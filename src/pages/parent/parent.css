@@ -302,3 +302,109 @@
   border-radius: 14px;
   background: #eef0ff;
 }
+
+/* ───────────── Tasks ───────────── */
+.tasks-card .kid-head h3 {
+  margin: 0;
+}
+.task-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 2px solid #efe7d8;
+}
+.task-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.task-row.done strong {
+  color: var(--ink-soft);
+}
+.task-result {
+  font-size: 0.95rem;
+}
+.btn-small {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 0.95rem;
+  flex: none;
+}
+.task-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--cream);
+}
+.task-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-weight: 700;
+}
+.task-field legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+.task-field select,
+.task-field input[type='date'] {
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid #d9dcef;
+  background: #fff;
+  max-width: 100%;
+}
+.task-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.task-chips .chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--ink);
+  border-radius: var(--pill);
+  background: #fff;
+  cursor: pointer;
+}
+.task-chips .chip.on {
+  background: var(--belly-yellow);
+}
+.task-chips .chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.task-chips .chip:focus-within {
+  outline: 3px solid var(--monty-blue);
+  outline-offset: 2px;
+}
+.task-warn {
+  margin: 0;
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: #fff1c7;
+  font-weight: 700;
+}
+.task-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.muted.small,
+.small {
+  font-size: 0.9rem;
+}

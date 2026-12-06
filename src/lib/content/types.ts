@@ -416,6 +416,8 @@ export interface Question {
   /** Step-by-step answer, spoken after two hints. */
   walkthrough: string;
   numbersUsed: number[];
+  /** A task's narrower focus, e.g. [4] for just the 4 times table, so a similar question keeps to it. */
+  focus?: readonly number[];
 }
 
 export type MistakeTag =
@@ -474,7 +476,10 @@ export interface QuestionTemplate {
   answerFormat?: AnswerFormat;
   /** For answerFormat 'label': the words the answer numbers stand for. */
   labels?: readonly string[];
-  generate: (rng: Rng) => Omit<Question, 'id' | 'templateId' | 'skillId' | 'difficulty' | 'answerFormat'>;
+  /** The parts a task can narrow this template to (the times tables it asks), when it supports a focus. */
+  focus?: readonly number[];
+  /** `focus` keeps the question to some of the template's parts, e.g. only the 4 times table. */
+  generate: (rng: Rng, focus?: readonly number[]) => Omit<Question, 'id' | 'templateId' | 'skillId' | 'difficulty' | 'answerFormat'>;
 }
 
 export type Rng = () => number;

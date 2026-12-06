@@ -39,6 +39,13 @@ export const LINES = {
   timeUp: ["That's all our play time for now. Time for a rest!"],
   resting: ["I'm having a little rest. When the clock gets to zero, we can play again!"],
   restOver: ["I'm awake! Let's play."],
+  // Tasks a grown-up sets. Monty never says who set it by name: only "your teacher" or "a grown-up".
+  taskWaitingTeacher: ['Your teacher left you a game. Tap the scroll!'],
+  taskWaitingGrownUp: ['A grown-up left you a game. Tap the scroll!'],
+  taskTeacher: ['Your teacher set you a game on {task}. Ready?'],
+  taskGrownUp: ['A grown-up set you a game on {task}. Ready?'],
+  taskDone: ['You did it! That game is all done.'],
+  taskAgain: ['Great playing! You can play this game again another day.'],
 } as const;
 
 export type LineKey = keyof typeof LINES;
@@ -54,7 +61,8 @@ export function allLines(worlds: string[]): string[] {
   const out: string[] = [];
   for (const options of Object.values(LINES))
     for (const text of options as readonly string[]) {
-      if (text.includes('{name}') || text.includes('{stars}')) continue;
+      // Names, star counts and task titles are filled in when needed (task lines are got ready on the task card).
+      if (text.includes('{name}') || text.includes('{stars}') || text.includes('{task}')) continue;
       if (text.includes('{world}')) out.push(...worlds.map((w) => text.replace('{world}', w)));
       else out.push(text);
     }

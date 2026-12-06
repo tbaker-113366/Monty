@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Mastery } from '../engine';
 import type { OutfitId, Reward } from '../rewards';
 import type { Year } from '../content/types';
-import type { AttemptRecord, AttemptRow, Avatar, Child, DataStore, NewChild, Parent, Plan, Progress, SavedReport, ScreenTimer, SessionRecord, WeekActivity, Feedback } from './types';
+import type { AttemptRecord, AttemptRow, Avatar, Child, DataStore, NewChild, NewTask, Parent, Plan, Progress, SavedReport, ScreenTimer, SessionRecord, Task, TaskResult, TaskSetter, WeekActivity, Feedback } from './types';
 import { localDate, minutesByDay } from './util';
 
 /** Online back end. Tables and row-level security live in supabase/migrations. */
@@ -164,8 +164,8 @@ export class SupabaseStore implements DataStore {
     if (error) throw error;
   }
 
-  async startSession(childId: string): Promise<SessionRecord> {
-    const { data, error } = await this.db.from('sessions').insert({ child_id: childId }).select().single();
+  async startSession(childId: string, taskId?: string): Promise<SessionRecord> {
+    const { data, error } = await this.db.from('sessions').insert({ child_id: childId, ...(taskId ? { task_id: taskId } : {}) }).select().single();
     if (error) throw error;
     return { id: data.id, childId, startedAt: data.started_at, endedAt: null, starsEarned: 0, questionsAnswered: 0 };
   }
@@ -201,6 +201,41 @@ export class SupabaseStore implements DataStore {
       .limit(limit);
     if (error) throw error;
     return (data ?? []).map(toAttempt);
+  }
+
+  async tasksFor(childId: string): Promise<Task[]> {
+    const { data, error } = await this.db.from('task_targets').select('*, tasks(*)').eq('child_id', childId);
+    if (error) throw error;
+    return (data ?? [])
+      .filter((r) => r.tasks)
+      .map(toTask)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async setTask(t: NewTask) {
+    const uid = await this.userId();
+    if (!uid) throw new Error('Not signed in');
+    const { data, error } = await this.db
+      .from('tasks')
+      .insert({ set_by: uid, setter_role: 'parent', skill_id: t.skillId, focus: t.focus, question_count: t.questionCount, times: t.times, due_on: t.dueOn })
+      .select('id')
+      .single();
+    if (error) throw error;
+    const { error: targetError } = await this.db.from('task_targets').insert(t.childIds.map((child_id) => ({ task_id: data.id, child_id })));
+    if (targetError) {
+      await this.db.from('tasks').delete().eq('id', data.id);
+      throw targetError;
+    }
+  }
+
+  async closeTask(taskId: string) {
+    const { error } = await this.db.from('tasks').update({ closed_at: new Date().toISOString() }).eq('id', taskId);
+    if (error) throw error;
+  }
+
+  async finishTaskPlay(taskId: string, childId: string, result: TaskResult) {
+    const { error } = await this.db.rpc('finish_task_play', { p_task: taskId, p_child: childId, p_result: result });
+    if (error) throw error;
   }
 
   async setScreenTimer(childId: string, t: ScreenTimer) {
@@ -332,7 +367,7 @@ export class SupabaseStore implements DataStore {
     };
     const children = await all('children', 'parent_id', id);
     const ids = children.map((c) => c.id as string);
-    const [parent, mastery, sessions, answers, rewards, reports, checkIns] = await Promise.all([
+    const [parent, mastery, sessions, answers, rewards, reports, checkIns, tasks, taskResults] = await Promise.all([
       all('parents', 'id', id),
       all('skill_mastery', 'child_id', ids),
       all('sessions', 'child_id', ids),
@@ -340,8 +375,10 @@ export class SupabaseStore implements DataStore {
       all('rewards', 'child_id', ids),
       all('reports', 'child_id', ids),
       all('feedback', 'parent_id', id),
+      all('tasks', 'set_by', id),
+      all('task_targets', 'child_id', ids),
     ]);
-    return { parent: parent[0] ?? null, children, mastery, sessions, answers, rewards, reports, checkIns };
+    return { parent: parent[0] ?? null, children, mastery, sessions, answers, rewards, reports, checkIns, tasks, taskResults };
   }
 
   async deleteAccount() {
@@ -355,6 +392,9 @@ export class SupabaseStore implements DataStore {
     const id = await this.userId();
     const { error } = await this.db.from('children').delete().eq('parent_id', id);
     if (error) throw error;
+    // Tasks this parent set (their results went with the children).
+    const { error: taskError } = await this.db.from('tasks').delete().eq('set_by', id);
+    if (taskError) throw taskError;
     // And the clips of Monty saying the children's names.
     await this.db.functions.invoke('voice', { body: { forget: true } }).catch(() => {});
   }
@@ -387,6 +427,26 @@ function toChild(row: Record<string, unknown>): Child {
     screenRestMinutes: (row.screen_rest_minutes as number) ?? 0,
     screenLockedUntil: (row.screen_locked_until as string) ?? null,
     screenWindowStart: (row.screen_window_start as string) ?? null,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toTask(r: any): Task {
+  const t = r.tasks;
+  return {
+    id: t.id,
+    childId: r.child_id,
+    setter: t.setter_role as TaskSetter,
+    skillId: t.skill_id,
+    focus: t.focus ?? null,
+    questionCount: t.question_count,
+    times: t.times,
+    dueOn: t.due_on ?? null,
+    createdAt: t.created_at,
+    closedAt: t.closed_at ?? null,
+    playsDone: r.plays_done,
+    finishedAt: r.finished_at ?? null,
+    results: (r.results ?? []) as TaskResult[],
   };
 }
 

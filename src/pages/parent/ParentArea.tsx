@@ -5,7 +5,7 @@ import { PinPad } from '../../components/ui';
 import { formatAnswer } from '../../lib/content/format';
 import { MISTAKE_TEXT } from '../../lib/content/mistakes';
 import { SKILLS, WORLDS, skillById } from '../../lib/content/worlds';
-import { store, type AttemptRow, type Child, type Feedback, type Progress, type SavedReport } from '../../lib/data';
+import { store, type AttemptRow, type Child, type Feedback, type Progress, type SavedReport, type Task } from '../../lib/data';
 import { hashPin, mondayOf } from '../../lib/data/util';
 import { buildReport, templateSummary, type ReportFacts } from '../../../supabase/functions/_shared/report.ts';
 import { MASTERED, masteryOf, templateById } from '../../lib/engine';
@@ -13,6 +13,7 @@ import { isApp } from '../../lib/platform';
 import { track, trackOnce } from '../../lib/analytics';
 import { useFamily } from '../../lib/family';
 import { isMuted, setMuted } from '../../lib/voice/voice';
+import { TASK_FOCUS, TASK_LENGTHS, TASK_TIMES, aboveYear, isOpen, skillsByIsland, taskHeading } from '../../lib/tasks';
 import { LIMIT_CHOICES, REST_CHOICES, lockedUntil, minutesText, restText, unlockText, windowStart } from '../../lib/screenTime';
 import '../../components/ui.css';
 import './parent.css';
@@ -84,6 +85,19 @@ function Dashboard() {
         <div className="kids">
           {children.map((c) => (
             <ChildSummary key={c.id} child={c} progress={progress[c.id]} />
+          ))}
+        </div>
+      </section>
+
+      <section id="tasks">
+        <h2>Tasks</h2>
+        <p className="muted">
+          Set a short game on one thing, like the 4 times table. It waits on your child's map behind a scroll until they play it.
+          Islands stay open, and your child never sees a due date.
+        </p>
+        <div className="kids">
+          {children.map((c) => (
+            <TasksCard key={c.id} child={c} progress={progress[c.id]} />
           ))}
         </div>
       </section>
@@ -403,6 +417,236 @@ function ScreenTimerCard({ child }: { child: Child }) {
       )}
       {error && <p className="error">{error}</p>}
     </article>
+  );
+}
+
+/** The skill a child is shakiest on in their own year: where a task is most likely to help. */
+function shakiestSkill(child: Child, progress?: Progress) {
+  const mine = SKILLS.filter((s) => s.year === child.schoolYear);
+  const played = mine.filter((s) => progress?.mastery[s.id] !== undefined && progress.mastery[s.id] < MASTERED);
+  const pool = played.length ? played : mine;
+  return [...pool].sort((a, b) => masteryOf(a.id, child.schoolYear, progress?.mastery ?? {}) - masteryOf(b.id, child.schoolYear, progress?.mastery ?? {}))[0]?.id ?? SKILLS[0].id;
+}
+
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+
+function TasksCard({ child, progress }: { child: Child; progress?: Progress }) {
+  const [tasks, setTasks] = useState<Task[] | null>(null);
+  const [setting, setSetting] = useState(false);
+  const [error, setError] = useState('');
+
+  const load = () =>
+    store
+      .tasksFor(child.id)
+      .then(setTasks)
+      .catch(() => setTasks([]));
+  useEffect(() => {
+    load();
+  }, [child.id]);
+
+  const open = (tasks ?? []).filter(isOpen);
+  const done = (tasks ?? []).filter((t) => !isOpen(t) && t.results.length).slice(0, 3);
+
+  const close = async (t: Task) => {
+    setError('');
+    try {
+      await store.closeTask(t.id);
+      await load();
+    } catch {
+      setError("Couldn't take that off the map just now. Please try again.");
+    }
+  };
+
+  return (
+    <article className="card kid tasks-card">
+      <div className="kid-head">
+        <Monty colour={child.avatar} size={48} title="" />
+        <h3>{child.nickname}</h3>
+      </div>
+      {tasks === null ? (
+        <p className="muted">Loading…</p>
+      ) : (
+        <>
+          {open.length === 0 && done.length === 0 && !setting && <p className="muted">No tasks yet.</p>}
+          {open.map((t) => (
+            <div key={t.id} className="task-row">
+              <div>
+                <strong>{taskHeading(t.skillId, t.focus)}</strong>
+                <span className="muted">
+                  {t.questionCount} questions · {t.times > 1 ? `played ${t.playsDone} of ${t.times}` : 'not played yet'}
+                  {t.dueOn ? ` · by ${shortDate(t.dueOn)}` : ''}
+                  {t.setter === 'teacher' ? ' · set by school' : ''}
+                </span>
+                {t.results.length > 0 && <TaskResultLine task={t} />}
+              </div>
+              {t.setter === 'parent' && (
+                <button className="btn btn-outline btn-small" onClick={() => close(t)}>
+                  Take off map
+                </button>
+              )}
+            </div>
+          ))}
+          {done.map((t) => (
+            <div key={t.id} className="task-row done">
+              <div>
+                <strong>{taskHeading(t.skillId, t.focus)}</strong>
+                <span className="muted">{t.finishedAt ? `Done ${shortDate(t.finishedAt)}` : 'Taken off the map'}</span>
+                <TaskResultLine task={t} />
+              </div>
+            </div>
+          ))}
+          {setting ? (
+            <SetTaskForm
+              child={child}
+              progress={progress}
+              onCancel={() => setSetting(false)}
+              onSaved={async () => {
+                setSetting(false);
+                await load();
+              }}
+            />
+          ) : (
+            <button className="btn btn-primary" onClick={() => setSetting(true)} disabled={open.length >= 3}>
+              Set a task
+            </button>
+          )}
+          {open.length >= 3 && !setting && <p className="muted small">Three tasks are waiting. Take one off the map to set another.</p>}
+        </>
+      )}
+      {error && <p className="error">{error}</p>}
+    </article>
+  );
+}
+
+/** How the last play went: "8 of 10 right first time, 2 hints. Spotted: …". */
+function TaskResultLine({ task }: { task: Task }) {
+  const r = task.results[task.results.length - 1];
+  if (!r) return null;
+  const change = r.masteryAfter - r.masteryBefore;
+  return (
+    <span className="task-result">
+      {task.results.length > 1 ? 'Last time: ' : ''}
+      {r.rightFirstTime} of {r.questions} right first time, {r.hints} {r.hints === 1 ? 'hint' : 'hints'}
+      {change !== 0 ? `; ${taskHeading(task.skillId, null).toLowerCase()} went from ${r.masteryBefore}% to ${r.masteryAfter}%` : ''}.
+      {r.mistakes[0] ? ` Monty spotted: ${MISTAKE_TEXT[r.mistakes[0]]}` : ''}
+    </span>
+  );
+}
+
+function SetTaskForm({ child, progress, onCancel, onSaved }: { child: Child; progress?: Progress; onCancel: () => void; onSaved: () => void }) {
+  const [skillId, setSkillId] = useState(() => shakiestSkill(child, progress));
+  const [focus, setFocus] = useState<number[]>([]);
+  const [length, setLength] = useState<number>(10);
+  const [times, setTimes] = useState<number>(1);
+  const [dueOn, setDueOn] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const parts = TASK_FOCUS[skillId];
+  const above = aboveYear(skillId, child.schoolYear);
+  const id = `task-${child.id}`;
+
+  const save = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      // Every part ticked is the same as the whole skill.
+      const chosen = parts && focus.length && focus.length < parts.length ? [...focus].sort((a, b) => a - b) : null;
+      await store.setTask({ childIds: [child.id], skillId, focus: chosen, questionCount: length, times, dueOn: dueOn || null });
+      track('task_set', { skill: skillId, length, times });
+      onSaved();
+    } catch (e) {
+      console.error(e);
+      setError("Couldn't set that task just now. Please try again.");
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form
+      className="task-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save();
+      }}
+    >
+      <label className="task-field">
+        <span>What to practise</span>
+        <select
+          value={skillId}
+          onChange={(e) => {
+            setSkillId(e.target.value);
+            setFocus([]);
+          }}
+        >
+          {skillsByIsland().map((w) => (
+            <optgroup key={w.world} label={w.name}>
+              {w.skills.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} (Year {s.year})
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      {parts && (
+        <fieldset className="task-field">
+          <legend>Which times tables?</legend>
+          <div className="task-chips">
+            {parts.map((p) => (
+              <label key={p} className={`chip${focus.includes(p) ? ' on' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={focus.includes(p)}
+                  onChange={(e) => setFocus((f) => (e.target.checked ? [...f, p] : f.filter((x) => x !== p)))}
+                />
+                {p} times table
+              </label>
+            ))}
+          </div>
+          <span className="muted small">Tick none for all of them.</span>
+        </fieldset>
+      )}
+      {above && (
+        <p className="task-warn" role="note">
+          This is Year {above} work; {child.nickname} is in Year {child.schoolYear}. You can still set it.
+        </p>
+      )}
+      <fieldset className="task-field">
+        <legend>Questions</legend>
+        <div className="task-chips">
+          {TASK_LENGTHS.map((n) => (
+            <label key={n} className={`chip${length === n ? ' on' : ''}`}>
+              <input type="radio" name={`${id}-length`} checked={length === n} onChange={() => setLength(n)} />
+              {n}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="task-field">
+        <span>Times to play</span>
+        <select value={times} onChange={(e) => setTimes(Number(e.target.value))}>
+          {TASK_TIMES.map((n) => (
+            <option key={n} value={n}>
+              {n === 1 ? 'Once' : `${n} times`}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="task-field">
+        <span>Due (optional, only you see it)</span>
+        <input type="date" value={dueOn} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDueOn(e.target.value)} />
+      </label>
+      <div className="task-form-actions">
+        <button type="submit" className="btn btn-primary" disabled={busy}>
+          Set task
+        </button>
+        <button type="button" className="btn btn-outline" onClick={onCancel} disabled={busy}>
+          Cancel
+        </button>
+      </div>
+      {error && <p className="error">{error}</p>}
+    </form>
   );
 }
 

@@ -102,6 +102,51 @@ export interface WeekActivity {
   attempts: AttemptRow[];
 }
 
+/** Who set a task. Monty never says their name, only "your teacher" or "a grown-up". */
+export type TaskSetter = 'parent' | 'teacher';
+
+/** How one finished play of a task went, for the grown-up who set it. */
+export interface TaskResult {
+  at: string;
+  questions: number;
+  rightFirstTime: number;
+  hints: number;
+  /** The mistakes Monty spotted, most frequent first. */
+  mistakes: MistakeTag[];
+  masteryBefore: number;
+  masteryAfter: number;
+}
+
+/** A task as one child has it: what was set, and how far they have got. */
+export interface Task {
+  id: string;
+  childId: string;
+  setter: TaskSetter;
+  skillId: string;
+  /** Part of the skill, e.g. [4] for just the 4 times table; null for all of it. */
+  focus: number[] | null;
+  questionCount: number;
+  /** How many times to play it. */
+  times: number;
+  /** For grown-ups only: the child never sees a due date. */
+  dueOn: string | null;
+  createdAt: string;
+  /** Closed early by the grown-up. */
+  closedAt: string | null;
+  playsDone: number;
+  finishedAt: string | null;
+  results: TaskResult[];
+}
+
+export interface NewTask {
+  childIds: string[];
+  skillId: string;
+  focus: number[] | null;
+  questionCount: number;
+  times: number;
+  dueOn: string | null;
+}
+
 export interface NewChild {
   nickname: string;
   schoolYear: Year;
@@ -134,7 +179,8 @@ export interface DataStore {
   savePlacement(childId: string, mastery: Mastery): Promise<void>;
   setMastery(childId: string, skillId: string, pct: number): Promise<void>;
 
-  startSession(childId: string): Promise<SessionRecord>;
+  /** `taskId` when the round is a task's. */
+  startSession(childId: string, taskId?: string): Promise<SessionRecord>;
   recordAttempt(a: AttemptRecord): Promise<void>;
   endSession(sessionId: string, childId: string, stars: number, answered: number): Promise<void>;
   /** Newest first. */
@@ -149,6 +195,14 @@ export interface DataStore {
   tickSession(sessionId: string, secondsPlayed: number): Promise<void>;
   /** Seconds spent in games that started since a time. */
   playedSeconds(childId: string, sinceIso: string): Promise<number>;
+  /** Every task set to a child, open and done, newest first. */
+  tasksFor(childId: string): Promise<Task[]>;
+  /** A parent sets a task to one or more of their children. */
+  setTask(task: NewTask): Promise<void>;
+  /** Takes a task off the child's map before it is done. */
+  closeTask(taskId: string): Promise<void>;
+  /** A finished round of a task: counts the play and keeps how it went. */
+  finishTaskPlay(taskId: string, childId: string, result: TaskResult): Promise<void>;
   /** A saved ElevenLabs clip of one of Monty's lines. Throws with a plain reason when there isn't one. */
   voiceClip(sentence: string, named?: boolean): Promise<string | null>;
   /** Finished games and answers since a time, for the weekly report. */

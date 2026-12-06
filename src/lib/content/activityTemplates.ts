@@ -1,4 +1,4 @@
-import { buildChoices, randInt, shuffle } from './choices';
+import { buildChoices, onlyFocus, randInt, shuffle } from './choices';
 import { fractionCode, fractionText, fractionWords, pence, scoreCode, timeCode as tc, timeWords } from './format';
 import type { Card, Frame, MistakeTag, QuestionTemplate, Rng, Visual } from './types';
 
@@ -178,8 +178,9 @@ const keypad: QuestionTemplate[] = [
       skillId,
       difficulty,
       approvedBy: null,
-      generate: (rng) => {
-        const table = pick(rng, [...tables]);
+      focus: tables,
+      generate: (rng, focus) => {
+        const table = pick(rng, onlyFocus([...tables], focus));
         const m = randInt(rng, 2, Math.min(10, Math.floor(60 / table)));
         const ans = table * m;
         const groups = { kind: 'groups' as const, groups: m, size: table };

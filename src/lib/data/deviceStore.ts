@@ -1,6 +1,6 @@
 import type { Mastery } from '../engine';
 import type { OutfitId, Reward } from '../rewards';
-import type { AttemptRecord, AttemptRow, Child, DataStore, Feedback, NewChild, Parent, Plan, Progress, ScreenTimer, SessionRecord, WeekActivity } from './types';
+import type { AttemptRecord, AttemptRow, Child, DataStore, Feedback, NewChild, NewTask, Parent, Plan, Progress, ScreenTimer, SessionRecord, Task, TaskResult, WeekActivity } from './types';
 import { localDate, minutesByDay, sha256, uid } from './util';
 
 /**
@@ -16,6 +16,8 @@ interface DeviceDb {
   attempts: (AttemptRecord & { createdAt: string })[];
   rewards: Record<string, Reward[]>;
   feedback?: Feedback[];
+  /** One entry per child a task is set to. */
+  tasks?: Task[];
 }
 
 const KEY = 'monty.device-db.v1';
@@ -194,8 +196,8 @@ export class DeviceStore implements DataStore {
     });
   }
 
-  async startSession(childId: string) {
-    const s: SessionRecord = { id: uid(), childId, startedAt: new Date().toISOString(), endedAt: null, starsEarned: 0, questionsAnswered: 0 };
+  async startSession(childId: string, taskId?: string) {
+    const s: SessionRecord & { taskId?: string } = { id: uid(), childId, startedAt: new Date().toISOString(), endedAt: null, starsEarned: 0, questionsAnswered: 0, ...(taskId ? { taskId } : {}) };
     this.write((d) => {
       d.sessions.push(s);
     });
@@ -234,6 +236,52 @@ export class DeviceStore implements DataStore {
       if (c) c.outfit = outfit;
     });
     this.emit();
+  }
+
+  async tasksFor(childId: string) {
+    return (this.read().tasks ?? []).filter((t) => t.childId === childId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async setTask(t: NewTask) {
+    const id = uid();
+    const createdAt = new Date().toISOString();
+    this.write((d) => {
+      d.tasks = [
+        ...(d.tasks ?? []),
+        ...t.childIds.map((childId): Task => ({
+          id,
+          childId,
+          setter: 'parent',
+          skillId: t.skillId,
+          focus: t.focus,
+          questionCount: t.questionCount,
+          times: t.times,
+          dueOn: t.dueOn,
+          createdAt,
+          closedAt: null,
+          playsDone: 0,
+          finishedAt: null,
+          results: [],
+        })),
+      ];
+    });
+  }
+
+  async closeTask(taskId: string) {
+    const at = new Date().toISOString();
+    this.write((d) => {
+      for (const t of d.tasks ?? []) if (t.id === taskId && !t.closedAt) t.closedAt = at;
+    });
+  }
+
+  async finishTaskPlay(taskId: string, childId: string, result: TaskResult) {
+    this.write((d) => {
+      const t = (d.tasks ?? []).find((x) => x.id === taskId && x.childId === childId);
+      if (!t || t.closedAt) return;
+      t.playsDone += 1;
+      t.results = [...t.results, result].slice(-20);
+      if (t.playsDone >= t.times) t.finishedAt ??= result.at;
+    });
   }
 
   async setScreenTimer(childId: string, t: ScreenTimer) {
@@ -310,7 +358,7 @@ export class DeviceStore implements DataStore {
   }
 
   async exportAllData() {
-    const { account, children, mastery, sessions, attempts, rewards, feedback } = this.read();
+    const { account, children, mastery, sessions, attempts, rewards, feedback, tasks } = this.read();
     const ids = new Set(children.map((c) => c.id));
     return {
       parent: account?.parent ?? null,
@@ -320,6 +368,7 @@ export class DeviceStore implements DataStore {
       answers: attempts.filter((a) => ids.has(a.childId)),
       rewards: Object.fromEntries(Object.entries(rewards).filter(([id]) => ids.has(id))),
       checkIns: feedback ?? [],
+      tasks: (tasks ?? []).filter((t) => ids.has(t.childId)),
     };
   }
 

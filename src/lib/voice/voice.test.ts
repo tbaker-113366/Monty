@@ -27,7 +27,7 @@ describe('ElevenLabs lines', () => {
   });
 
   it('every fixed line, sticker name and the voice test line pass too', () => {
-    const texts = [...Object.values(LINES).flat().map((l) => l.replace('{name}', 'Sam').replace('{stars}', '3').replace('{world}', 'Clock Island')), ...STICKERS.map((s) => s.name), "Hello! I'm Monty. Let's get counting!", ...JOKES.flatMap((j) => [j.q, `${j.a} Ha ha ha!`])];
+    const texts = [...Object.values(LINES).flat().map((l) => l.replace('{name}', 'Sam').replace('{stars}', '3').replace('{world}', 'Clock Island').replace('{task}', 'the 4 times table')), ...STICKERS.map((s) => s.name), "Hello! I'm Monty. Let's get counting!", ...JOKES.flatMap((j) => [j.q, `${j.a} Ha ha ha!`])];
     const bad = texts.flatMap(sentencesOf).filter((s) => s.length > VOICE_MAX_CHARS || !VOICE_ALLOWED.test(s));
     expect(bad).toEqual([]);
   });

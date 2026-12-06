@@ -27,7 +27,8 @@ export type ParentEvent =
   | 'setup_completed'
   | 'report_viewed'
   | 'check_in_sent'
-  | 'plan_restart_started';
+  | 'plan_restart_started'
+  | 'task_set';
 
 /** Only short codes and numbers, never free text. */
 type Props = Record<string, string | number | boolean | null>;

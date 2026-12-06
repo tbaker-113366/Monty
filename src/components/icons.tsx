@@ -115,3 +115,12 @@ export const LampIcon = ({ size, lit }: P & { lit?: boolean }) => (
     <path d="M8 21h8M12 18v3" />
   </svg>
 );
+/** A rolled scroll: a task a grown-up has set. */
+export const ScrollIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M7 4h11a2 2 0 0 1 2 2v1h-4" />
+    <path d="M16 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1h10" />
+    <path d="M7 4a2 2 0 0 0-2 2v11" />
+    <path d="M9 9h4M9 12.5h4" />
+  </svg>
+);
