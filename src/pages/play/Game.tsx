@@ -24,6 +24,8 @@ import { OUTFITS, STICKERS, celebrationOf, newRewards, type OutfitId, type Rewar
 import { Sticker } from '../../components/Sticker';
 import { formatAnswer } from '../../lib/content/format';
 import { useChild } from '../../lib/useChild';
+import { GRACE_MS, limitSeconds, restEnd, windowStart } from '../../lib/screenTime';
+import { RestClock } from './ScreenRest';
 import { jokeLine, nextJoke } from '../../lib/voice/jokes';
 import { line } from '../../lib/voice/lines';
 import { chime, danceTune } from '../../lib/voice/sounds';
@@ -32,7 +34,7 @@ import '../../components/ui.css';
 import './play.css';
 
 type Phase = 'ask' | 'right' | 'walkthrough';
-type Finish = null | 'done' | 'break';
+type Finish = null | 'done' | 'break' | 'limit';
 
 /** The last sentence of a walkthrough is Monty's short "because". */
 const because = (q: Question) => {
@@ -68,7 +70,16 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
     /** Celebrations so far this round: a dance, then a joke, then a dance… */
     celebrations: 0,
     alive: true,
+    /** Screen timer: seconds allowed, seconds used before this game, seconds played in it. */
+    limit: null as number | null,
+    usedBefore: 0,
+    played: 0,
+    lastTick: 0,
+    savedPlayed: 0,
+    onScreen: true,
+    ended: false,
   });
+  const [restUntil, setRestUntil] = useState<Date | null>(null);
 
   const [q, setQ] = useState<Question | null>(null);
   const [phase, setPhase] = useState<Phase>('ask');
@@ -111,14 +122,40 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
     [speak],
   );
 
+  /** Adds the time since the last tick, while the game is on screen (a hidden tab doesn't count). */
+  const tick = useCallback(() => {
+    const s = g.current;
+    const now = Date.now();
+    // Only time since the last tick that was spent on screen; a long gap (a sleeping tablet) counts a little at most.
+    if (s.lastTick && s.onScreen) s.played += Math.min(now - s.lastTick, 15_000) / 1000;
+    s.lastTick = now;
+    s.onScreen = document.visibilityState === 'visible';
+  }, []);
+
+  const overLimit = (graceMs = 0) => {
+    const s = g.current;
+    return s.limit !== null && s.usedBefore + s.played >= s.limit + graceMs / 1000;
+  };
+
   const end = useCallback(
-    async (kind: 'done' | 'break') => {
+    async (wanted: 'done' | 'break' | 'limit') => {
       const s = g.current;
+      if (s.ended) return;
+      s.ended = true;
+      tick();
+      // Out of play time: the games rest until the grown-up's chosen time, whatever ended the round.
+      const kind = overLimit() ? 'limit' : wanted;
       stop();
       setFinish(kind);
       setFace(kind === 'done' ? 'cheering' : 'happy');
       let rewards: Reward[] = [];
+      if (kind === 'limit') {
+        const until = restEnd(child!);
+        setRestUntil(until);
+        store.setScreenLock(childId!, until.toISOString()).catch(console.error);
+      }
       try {
+        if (s.sessionId) await store.tickSession(s.sessionId, s.played);
         if (s.warm) await store.savePlacement(childId!, s.warm.result());
         await store.endSession(s.sessionId, childId!, s.stars, s.answered);
         const p = await store.getProgress(childId!);
@@ -135,17 +172,21 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
         rewards.some((r) => r.type === 'sticker') ? line('sticker') : '',
         rewards.some((r) => r.type === 'outfit') ? line('outfit') : '',
       ].join(' ');
-      if (kind === 'break') speak(`${line('breakTime')} ${extra}`.trim());
+      if (kind === 'limit') speak(`${line('timeUp')} ${extra}`.trim());
+      else if (kind === 'break') speak(`${line('breakTime')} ${extra}`.trim());
       else if (s.warm) speak(`${line('warmupDone')} ${line('sessionEnd', { stars: s.stars, name: child?.nickname ?? '' })} ${extra}`.trim());
       else speak(`${line('sessionEnd', { stars: s.stars, name: child?.nickname ?? '' })} ${extra}`.trim());
     },
-    [childId, child, speak, refresh],
+    [childId, child, speak, refresh, tick],
   );
 
   const advance = useCallback(() => {
     const s = g.current;
     if (!s.alive) return;
     s.index += 1;
+    tick();
+    // Out of screen time: the question in hand is finished, so stop here (the warm-up always finishes).
+    if (!s.warm && overLimit()) return void end('limit');
     if (Date.now() - s.startedAt > BREAK_AFTER_MS) return void end('break');
     if (s.warm) {
       if (s.warm.done) return void end('done');
@@ -153,7 +194,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
     }
     if (s.index >= s.queue.length) return void end('done');
     present(s.queue[s.index]);
-  }, [end, present]);
+  }, [end, present, tick]);
 
   // Start once the child and their progress have loaded.
   useEffect(() => {
@@ -162,6 +203,25 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
     s.started = true;
     s.mastery = { ...progress.mastery };
     s.startedAt = Date.now();
+    s.lastTick = s.startedAt;
+    s.limit = limitSeconds(child);
+    if (s.limit !== null) {
+      // Time already used today counts too. If it's all gone, the map shows Monty resting.
+      store
+        .playedSeconds(child.id, windowStart(child).toISOString())
+        .then((used) => {
+          s.usedBefore = used;
+          if (!s.alive || s.warm || !overLimit()) return;
+          s.alive = false;
+          stop();
+          store
+            .setScreenLock(child.id, restEnd(child).toISOString())
+            .then(refresh)
+            .catch(console.error)
+            .finally(() => navigate(`/app/play/${child.id}`, { replace: true }));
+        })
+        .catch(console.error);
+    }
     store
       .startSession(child.id)
       .then((rec) => (s.sessionId = rec.id))
@@ -194,8 +254,34 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
     return () => {
       s.alive = false;
       stop();
+      // Leaving mid-game (the home button, closing the app) still counts the time played.
+      if (!s.ended && s.sessionId) {
+        if (s.lastTick && s.onScreen) s.played += Math.min(Date.now() - s.lastTick, 15_000) / 1000;
+        store.tickSession(s.sessionId, s.played).catch(console.error);
+      }
     };
   }, []);
+
+  // The screen timer's heartbeat: count play time, save it now and then, and stop a game that runs
+  // well past the limit (normally it stops at the end of the question in hand).
+  useEffect(() => {
+    const s = g.current;
+    const beat = setInterval(() => {
+      if (!s.alive || s.ended || !s.startedAt) return;
+      tick();
+      if (s.sessionId && s.played - s.savedPlayed >= 30) {
+        s.savedPlayed = s.played;
+        store.tickSession(s.sessionId, s.played).catch(console.error);
+      }
+      if (!s.warm && overLimit(GRACE_MS)) end('limit');
+    }, 5000);
+    const seen = () => tick();
+    document.addEventListener('visibilitychange', seen);
+    return () => {
+      clearInterval(beat);
+      document.removeEventListener('visibilitychange', seen);
+    };
+  }, [tick, end]);
 
   if (loading) return null;
   if (!child) return <Navigate to="/app/play" replace />;
@@ -305,7 +391,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
       <main className="play">
         <div className="finish">
           <Monty className="monty" colour={child.avatar} outfit={child.outfit} expression={face} title="" />
-          <h1>{finish === 'break' ? 'Time for a break!' : warmup ? 'You did it!' : 'Brilliant playing!'}</h1>
+          <h1>{finish === 'limit' ? 'Time for a rest!' : finish === 'break' ? 'Time for a break!' : warmup ? 'You did it!' : 'Brilliant playing!'}</h1>
           <div className="big-stars">
             <StarIcon size={52} /> {stars}
           </div>
@@ -322,7 +408,15 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
               </div>
             ),
           )}
-          <button className="btn btn-primary" style={{ minWidth: 260 }} onClick={() => navigate(`/app/play/${child.id}`)}>
+          {finish === 'limit' && restUntil && <RestClock until={restUntil} />}
+          <button
+            className="btn btn-primary"
+            style={{ minWidth: 260 }}
+            onClick={async () => {
+              if (finish === 'limit') await refresh().catch(() => {});
+              navigate(`/app/play/${child.id}`);
+            }}
+          >
             Back to the map
           </button>
         </div>

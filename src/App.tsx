@@ -27,6 +27,7 @@ const Shop = page(() => import('./pages/play/Shop'), 'Shop');
 const StickerBook = page(() => import('./pages/play/StickerBook'), 'StickerBook');
 const WorldMap = page(() => import('./pages/play/WorldMap'), 'WorldMap');
 const Resting = page(() => import('./pages/play/Resting'), 'Resting');
+const RestGate = page(() => import('./pages/play/ScreenRest'), 'RestGate');
 
 /** One pageview per route change, once we know who is signed in (analytics skips the child's screens itself). */
 function PageViews() {
@@ -79,11 +80,11 @@ export default function App() {
           <Route path="/app/reset-password" element={<ResetPassword />} />
           <Route path="/app/setup" element={<Setup />} />
           <Route path="/app/play" element={<Ready><WhoIsPlaying /></Ready>} />
-          <Route path="/app/play/:childId" element={<Ready><WorldMap /></Ready>} />
-          <Route path="/app/play/:childId/warm-up" element={<Ready><Game warmup /></Ready>} />
-          <Route path="/app/play/:childId/world/:worldId" element={<Ready><Game key="session" /></Ready>} />
-          <Route path="/app/play/:childId/stickers" element={<Ready><StickerBook /></Ready>} />
-          <Route path="/app/play/:childId/shop" element={<Ready><Shop /></Ready>} />
+          <Route path="/app/play/:childId" element={<Ready><RestGate><WorldMap /></RestGate></Ready>} />
+          <Route path="/app/play/:childId/warm-up" element={<Ready><RestGate><Game warmup /></RestGate></Ready>} />
+          <Route path="/app/play/:childId/world/:worldId" element={<Ready><RestGate><Game key="session" /></RestGate></Ready>} />
+          <Route path="/app/play/:childId/stickers" element={<Ready><RestGate><StickerBook /></RestGate></Ready>} />
+          <Route path="/app/play/:childId/shop" element={<Ready><RestGate><Shop /></RestGate></Ready>} />
           <Route path="/app/parent" element={<Ready play={false}><ParentArea /></Ready>} />
           <Route path="/app/content-review" element={<ContentReview />} />
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -263,3 +263,42 @@
   gap: 14px;
   align-items: center;
 }
+
+/* Screen timer */
+.screen-timer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.screen-timer .kid-head h3 {
+  margin: 0;
+}
+.timer-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+}
+.timer-field select {
+  font: inherit;
+  font-weight: 600;
+  min-width: 11rem;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 2px solid #d9dcef;
+  background: #fff;
+}
+.timer-status {
+  margin: 0;
+}
+.timer-status.resting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #eef0ff;
+}

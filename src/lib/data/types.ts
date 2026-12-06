@@ -37,6 +37,19 @@ export interface Child {
   outfit: OutfitId;
   placedAt: string | null;
   createdAt: string;
+  /** Screen timer: minutes of play before a rest, or null for no timer. */
+  screenLimitMinutes: number | null;
+  /** How long the rest lasts; 0 means until tomorrow. */
+  screenRestMinutes: number;
+  /** While this is in the future the games rest and Monty shows a countdown. */
+  screenLockedUntil: string | null;
+  /** Play time counts from here (and never from before today). */
+  screenWindowStart: string | null;
+}
+
+export interface ScreenTimer {
+  limitMinutes: number | null;
+  restMinutes: number;
 }
 
 export interface Progress {
@@ -72,6 +85,8 @@ export interface SessionRecord {
   endedAt: string | null;
   starsEarned: number;
   questionsAnswered: number;
+  /** Time spent in the game so far (kept up to date while it is played). */
+  secondsPlayed?: number;
 }
 
 /** A Sunday report as saved by the weekly-report function. */
@@ -126,6 +141,14 @@ export interface DataStore {
   recentAttempts(childId: string, limit: number): Promise<AttemptRow[]>;
   grantRewards(childId: string, rewards: Reward[]): Promise<void>;
   setOutfit(childId: string, outfit: OutfitId): Promise<void>;
+  /** A grown-up sets or turns off the child's screen timer. */
+  setScreenTimer(childId: string, timer: ScreenTimer): Promise<void>;
+  /** Rests the games until a time, or (null) unlocks them now and starts the play time afresh. */
+  setScreenLock(childId: string, lockedUntil: string | null): Promise<void>;
+  /** Saves how long a game has been played so far. */
+  tickSession(sessionId: string, secondsPlayed: number): Promise<void>;
+  /** Seconds spent in games that started since a time. */
+  playedSeconds(childId: string, sinceIso: string): Promise<number>;
   /** A saved ElevenLabs clip of one of Monty's lines. Throws with a plain reason when there isn't one. */
   voiceClip(sentence: string, named?: boolean): Promise<string | null>;
   /** Finished games and answers since a time, for the weekly report. */

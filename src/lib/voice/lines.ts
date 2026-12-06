@@ -35,6 +35,10 @@ export const LINES = {
   shopFriend: ['Yay, a new friend! Hello!', 'Hooray! Now we can play together!'],
   shopSave: ['Keep playing to earn more stars for this one.'],
   breakTime: ["My brain's full of numbers! Let's stop for today."],
+  // The grown-up's screen timer: play time is used up, so Monty rests and shows a countdown.
+  timeUp: ["That's all our play time for now. Time for a rest!"],
+  resting: ["I'm having a little rest. When the clock gets to zero, we can play again!"],
+  restOver: ["I'm awake! Let's play."],
 } as const;
 
 export type LineKey = keyof typeof LINES;

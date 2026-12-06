@@ -1,6 +1,6 @@
 import type { Mastery } from '../engine';
 import type { OutfitId, Reward } from '../rewards';
-import type { AttemptRecord, AttemptRow, Child, DataStore, Feedback, NewChild, Parent, Plan, Progress, SessionRecord, WeekActivity } from './types';
+import type { AttemptRecord, AttemptRow, Child, DataStore, Feedback, NewChild, Parent, Plan, Progress, ScreenTimer, SessionRecord, WeekActivity } from './types';
 import { localDate, minutesByDay, sha256, uid } from './util';
 
 /**
@@ -133,7 +133,15 @@ export class DeviceStore implements DataStore {
 
   async listChildren() {
     const db = this.read();
-    return db.account ? db.children.filter((c) => c.parentId === db.account!.parent.id).map((c) => ({ ...c, outfit: c.outfit ?? 'none'})) : [];
+    return db.account ? db.children.filter((c) => c.parentId === db.account!.parent.id).map((c) => ({
+          ...c,
+          outfit: c.outfit ?? 'none',
+          // Profiles saved before the screen timer have no timer.
+          screenLimitMinutes: c.screenLimitMinutes ?? null,
+          screenRestMinutes: c.screenRestMinutes ?? 0,
+          screenLockedUntil: c.screenLockedUntil ?? null,
+          screenWindowStart: c.screenWindowStart ?? null,
+        })) : [];
   }
 
   async addChild(input: NewChild) {
@@ -148,6 +156,10 @@ export class DeviceStore implements DataStore {
       outfit: 'none',
       placedAt: null,
       createdAt: new Date().toISOString(),
+      screenLimitMinutes: null,
+      screenRestMinutes: 0,
+      screenLockedUntil: null,
+      screenWindowStart: null,
     };
     this.write((d) => {
       d.children.push(child);
@@ -222,6 +234,35 @@ export class DeviceStore implements DataStore {
       if (c) c.outfit = outfit;
     });
     this.emit();
+  }
+
+  async setScreenTimer(childId: string, t: ScreenTimer) {
+    this.write((d) => {
+      const c = d.children.find((x) => x.id === childId);
+      if (c) Object.assign(c, { screenLimitMinutes: t.limitMinutes, screenRestMinutes: t.restMinutes });
+    });
+    this.emit();
+  }
+
+  async setScreenLock(childId: string, lockedUntil: string | null) {
+    this.write((d) => {
+      const c = d.children.find((x) => x.id === childId);
+      if (c) Object.assign(c, { screenLockedUntil: lockedUntil, screenWindowStart: lockedUntil ?? new Date().toISOString() });
+    });
+    this.emit();
+  }
+
+  async tickSession(sessionId: string, secondsPlayed: number) {
+    this.write((d) => {
+      const s = d.sessions.find((x) => x.id === sessionId);
+      if (s) s.secondsPlayed = Math.round(secondsPlayed);
+    });
+  }
+
+  async playedSeconds(childId: string, sinceIso: string) {
+    return this.read()
+      .sessions.filter((s) => s.childId === childId && s.startedAt >= sinceIso)
+      .reduce((n, s) => n + (s.secondsPlayed ?? 0), 0);
   }
 
   async voiceClip(): Promise<string | null> {

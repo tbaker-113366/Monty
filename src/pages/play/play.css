@@ -1042,3 +1042,93 @@
     height: auto;
   }
 }
+
+/* ───────── Screen timer: Monty rests with a countdown ───────── */
+.screen-rest {
+  background: linear-gradient(180deg, #2b2f63 0%, #4a4f9a 55%, #7d7fd0 100%);
+  color: #fff;
+}
+.screen-rest .lead {
+  color: #e8e9ff;
+  max-width: 32ch;
+}
+.rest-scene {
+  position: relative;
+}
+.rest-zzz {
+  position: absolute;
+  top: 4%;
+  right: -8%;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #ffd66b;
+  pointer-events: none;
+}
+.rest-zzz span {
+  position: absolute;
+  opacity: 0;
+  animation: zzz 3.6s ease-in-out infinite;
+}
+.rest-zzz span:nth-child(1) { font-size: 1.4rem; animation-delay: 0s; }
+.rest-zzz span:nth-child(2) { font-size: 1.9rem; animation-delay: 1.2s; }
+.rest-zzz span:nth-child(3) { font-size: 2.5rem; animation-delay: 2.4s; }
+@keyframes zzz {
+  0% { opacity: 0; transform: translate(0, 0); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(28px, -70px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rest-zzz span { animation: none; opacity: 1; }
+  .rest-zzz span:nth-child(2) { transform: translate(14px, -30px); }
+  .rest-zzz span:nth-child(3) { transform: translate(28px, -64px); }
+}
+.rest-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 34px 16px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 3px solid rgba(255, 255, 255, 0.35);
+}
+.rest-clock-label {
+  font-weight: 700;
+  font-size: 1.05rem;
+  opacity: 0.9;
+}
+.rest-clock-time {
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 10vw, 4rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: #ffd66b;
+}
+.finish .rest-clock {
+  color: #1f2340;
+  background: #fff6d8;
+  border-color: #ffd66b;
+}
+.finish .rest-clock .rest-clock-time {
+  color: #1f2340;
+}
+.screen-rest .finish .rest-clock {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.screen-rest .finish .rest-clock .rest-clock-time {
+  color: #ffd66b;
+}
+.rest-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+.screen-rest .btn-outline {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.6);
+  background: transparent;
+}

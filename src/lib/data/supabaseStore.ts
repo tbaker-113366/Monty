@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Mastery } from '../engine';
 import type { OutfitId, Reward } from '../rewards';
 import type { Year } from '../content/types';
-import type { AttemptRecord, AttemptRow, Avatar, Child, DataStore, NewChild, Parent, Plan, Progress, SavedReport, SessionRecord, WeekActivity, Feedback } from './types';
+import type { AttemptRecord, AttemptRow, Avatar, Child, DataStore, NewChild, Parent, Plan, Progress, SavedReport, ScreenTimer, SessionRecord, WeekActivity, Feedback } from './types';
 import { localDate, minutesByDay } from './util';
 
 /** Online back end. Tables and row-level security live in supabase/migrations. */
@@ -203,6 +203,33 @@ export class SupabaseStore implements DataStore {
     return (data ?? []).map(toAttempt);
   }
 
+  async setScreenTimer(childId: string, t: ScreenTimer) {
+    const { error } = await this.db
+      .from('children')
+      .update({ screen_limit_minutes: t.limitMinutes, screen_rest_minutes: t.restMinutes })
+      .eq('id', childId);
+    if (error) throw error;
+  }
+
+  async setScreenLock(childId: string, lockedUntil: string | null) {
+    const { error } = await this.db
+      .from('children')
+      .update({ screen_locked_until: lockedUntil, screen_window_start: lockedUntil ?? new Date().toISOString() })
+      .eq('id', childId);
+    if (error) throw error;
+  }
+
+  async tickSession(sessionId: string, secondsPlayed: number) {
+    const { error } = await this.db.from('sessions').update({ seconds_played: Math.round(secondsPlayed) }).eq('id', sessionId);
+    if (error) throw error;
+  }
+
+  async playedSeconds(childId: string, sinceIso: string) {
+    const { data, error } = await this.db.from('sessions').select('seconds_played').eq('child_id', childId).gte('started_at', sinceIso);
+    if (error) throw error;
+    return (data ?? []).reduce((n, x) => n + (x.seconds_played ?? 0), 0);
+  }
+
   async weekActivity(childId: string, sinceIso: string): Promise<WeekActivity> {
     const [s, a] = await Promise.all([
       this.db.from('sessions').select('started_at, ended_at').eq('child_id', childId).gte('started_at', sinceIso),
@@ -356,6 +383,10 @@ function toChild(row: Record<string, unknown>): Child {
     outfit: ((row.outfit as string) ?? 'none') as OutfitId,
     placedAt: (row.placed_at as string) ?? null,
     createdAt: row.created_at as string,
+    screenLimitMinutes: (row.screen_limit_minutes as number) ?? null,
+    screenRestMinutes: (row.screen_rest_minutes as number) ?? 0,
+    screenLockedUntil: (row.screen_locked_until as string) ?? null,
+    screenWindowStart: (row.screen_window_start as string) ?? null,
   };
 }
 

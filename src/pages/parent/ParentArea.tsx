@@ -13,6 +13,7 @@ import { isApp } from '../../lib/platform';
 import { track, trackOnce } from '../../lib/analytics';
 import { useFamily } from '../../lib/family';
 import { isMuted, setMuted } from '../../lib/voice/voice';
+import { LIMIT_CHOICES, REST_CHOICES, lockedUntil, minutesText, restText, unlockText, windowStart } from '../../lib/screenTime';
 import '../../components/ui.css';
 import './parent.css';
 
@@ -98,6 +99,19 @@ function Dashboard() {
         <div className="kids">
           {children.map((c) => (
             <ChildSummary key={c.id} child={c} progress={progress[c.id]} />
+          ))}
+        </div>
+      </section>
+
+      <section id="screen-time">
+        <h2>Screen time</h2>
+        <p className="muted">
+          Choose how long each child can play. When the time is up, Monty finishes the question, has a rest and shows a countdown
+          to when the games open again. Time counts while a game is on screen.
+        </p>
+        <div className="kids">
+          {children.map((c) => (
+            <ScreenTimerCard key={c.id} child={c} />
           ))}
         </div>
       </section>
@@ -334,6 +348,98 @@ function VoiceTest() {
         </p>
       )}
     </>
+  );
+}
+
+/** One child's screen timer: how long they can play, how long the rest lasts, and an early unlock. */
+function ScreenTimerCard({ child }: { child: Child }) {
+  const { refresh } = useFamily();
+  const [used, setUsed] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const resting = lockedUntil(child);
+
+  useEffect(() => {
+    let live = true;
+    store
+      .playedSeconds(child.id, windowStart(child).toISOString())
+      .then((n) => live && setUsed(Math.floor(n / 60)))
+      .catch(() => live && setUsed(null));
+    return () => {
+      live = false;
+    };
+  }, [child]);
+
+  const save = async (job: () => Promise<void>) => {
+    setBusy(true);
+    setError('');
+    try {
+      await job();
+      await refresh();
+    } catch (e) {
+      console.error(e);
+      setError("Couldn't save that just now. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const setTimer = (limitMinutes: number | null, restMinutes: number) =>
+    save(() => store.setScreenTimer(child.id, { limitMinutes, restMinutes }));
+
+  return (
+    <article className="card kid screen-timer">
+      <div className="kid-head">
+        <Monty colour={child.avatar} size={48} title="" expression={resting ? 'sleepy' : 'happy'} />
+        <h3>{child.nickname}</h3>
+      </div>
+      <label className="timer-field">
+        <span>Play time</span>
+        <select
+          value={child.screenLimitMinutes ?? ''}
+          disabled={busy}
+          onChange={(e) => setTimer(e.target.value ? Number(e.target.value) : null, child.screenRestMinutes)}
+        >
+          <option value="">No limit</option>
+          {LIMIT_CHOICES.map((m) => (
+            <option key={m} value={m}>
+              {minutesText(m)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {child.screenLimitMinutes !== null && (
+        <label className="timer-field">
+          <span>Then rest</span>
+          <select value={child.screenRestMinutes} disabled={busy} onChange={(e) => setTimer(child.screenLimitMinutes, Number(e.target.value))}>
+            {REST_CHOICES.map((m) => (
+              <option key={m} value={m}>
+                {restText(m)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {resting ? (
+        <div className="timer-status resting">
+          <span>
+            Resting. Games open again <b>{unlockText(resting)}</b>.
+          </span>
+          <button className="btn btn-outline" disabled={busy} onClick={() => save(() => store.setScreenLock(child.id, null))}>
+            Unlock now
+          </button>
+        </div>
+      ) : (
+        child.screenLimitMinutes !== null &&
+        used !== null && (
+          <p className="timer-status muted">
+            {used >= child.screenLimitMinutes
+              ? 'Play time is used up. Monty rests at the end of the next question.'
+              : `${minutesText(Math.max(1, child.screenLimitMinutes - used))} of play left${child.screenRestMinutes === 0 ? ' today' : ''}.`}
+          </p>
+        )
+      )}
+      {error && <p className="error">{error}</p>}
+    </article>
   );
 }
 

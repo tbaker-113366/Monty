@@ -3,7 +3,7 @@ import type { Avatar } from '../lib/data/types';
 import { lookOf } from '../lib/rewards';
 import { FriendArt } from './Friend';
 
-export type Expression = 'happy' | 'thinking' | 'cheering' | 'encouraging';
+export type Expression = 'happy' | 'thinking' | 'cheering' | 'encouraging' | 'sleepy';
 /** Monty's look: item ids from src/lib/rewards.ts, e.g. "party-hat,stripy-jumper". */
 export type Outfit = string;
 
@@ -108,6 +108,15 @@ export function Monty({ expression = 'happy', colour = 'blue', outfit = 'none', 
 }
 
 function Eyes({ expression, ink }: { expression: Expression; ink: string }) {
+  if (expression === 'sleepy')
+    return (
+      <g>
+        {[78, 122].map((cx) => (
+          <path key={cx} d={`M${cx - 12} 88 Q${cx} 98 ${cx + 12} 88`} stroke={ink} strokeWidth="4.5" strokeLinecap="round" fill="none" />
+        ))}
+        <path d="M64 68 Q76 64 88 68 M112 68 Q124 64 136 68" stroke={ink} strokeWidth="4.5" strokeLinecap="round" fill="none" />
+      </g>
+    );
   const look = expression === 'thinking' ? { x: 3, y: -4 } : { x: 2, y: 1 };
   const brows =
     expression === 'thinking'
@@ -139,6 +148,8 @@ function Mouth({ expression, ink }: { expression: Expression; ink: string }) {
       return <path d="M88 122 Q100 116 112 121" stroke={ink} strokeWidth="4.5" strokeLinecap="round" fill="none" />;
     case 'encouraging':
       return <path d="M88 116 Q100 126 112 116" stroke={ink} strokeWidth="4.5" strokeLinecap="round" fill="none" />;
+    case 'sleepy':
+      return <ellipse cx="100" cy="120" rx="6" ry="7" fill={ink} />;
     default:
       return (
         <g>
