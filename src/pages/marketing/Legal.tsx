@@ -23,13 +23,20 @@ export function Privacy() {
         <p>There are no ads, in-app purchases or social features for children. We don't profile children for marketing, and we don't use third-party ad trackers.</p>
         <h2>Analytics</h2>
         <p>
-          If we turn analytics on, we count visits to the website and the steps of parent sign-up (for example "added a child" or "started a trial") with PostHog, hosted in the EU. It
+          If we turn analytics on, we count visits to the website and the steps of parent sign-up (for example "added a child" or "set a PIN") with PostHog, hosted in the EU. It
           uses no cookies, records the page but not what you type, and sends nothing at all from your child's screens. It never receives names or email addresses.
         </p>
         <h2>Who helps us run Monty</h2>
         <p>
-          Supabase (accounts and data), Stripe (payments; we never see your card), Resend (emails), Anthropic (the weekly summary, as above), ElevenLabs (Monty's voice, as above), PostHog (analytics, as above) and
+          Supabase (accounts and data), Stripe (gifts to Monty; we never see your card), Resend (emails), Anthropic (the weekly summary, as above), ElevenLabs (Monty's voice, as above), PostHog (analytics, as above) and
           Vercel (hosting). Each only gets what it needs for its job.
+        </p>
+        <h2>Donors and schools</h2>
+        <p>
+          If you give a gift, we keep your name, email address, the amount and, for a company, its name, website and logo, so we can thank you, send receipts and run monthly gifts. If you choose to be shown
+          on our sponsors page, we show only your company's name, website, logo and the year you started supporting us, after we've checked it. If a school gets in touch, we keep the contact details and
+          message it sends us, to reply and set Monty up. We delete enquiries we no longer need after 2 years, and keep gift records for 6 years because the law requires it. Neither is ever linked to a
+          child's account.
         </p>
         <h2>Your rights</h2>
         <p>You can download or delete all of your child's data at any time from the parent settings, behind your PIN. Deleting removes your children's profiles and everything linked to them, including recordings of Monty saying their names.</p>
@@ -70,22 +77,30 @@ export function Terms() {
           that's yours, so password links and reports reach you.
         </p>
 
-        <h2>Free trial and subscriptions</h2>
+        <h2>Monty is free</h2>
+        <p>
+          Monty is free for families and schools: there's no trial, no subscription and no card to give. It's paid for by gifts from companies and people who want children to love maths. If we ever plan to charge for
+          anything, we'll tell you first and it will never be taken without you choosing it.
+        </p>
+
+        <h2>Gifts to support Monty</h2>
         <ul>
-          <li>New families get a 14-day free trial with everything included. We email you a reminder on day 11.</li>
-          <li>If you don't cancel before the trial ends, your subscription starts: £7.99 a month or £59 a year, the plan you chose. Payments are taken by Stripe; we never see your card.</li>
-          <li>It renews automatically at the end of each month or year until you cancel.</li>
+          <li>Anyone aged 18 or over can give a one-off or monthly gift on our <Link to="/donate">donate page</Link>. Payments are taken by Stripe; we never see your card.</li>
           <li>
-            You can cancel at any time in the grown-ups area (Manage or cancel). You keep everything until the end of the period you've paid for, and you won't be charged again. We don't refund part-used months or years,
-            unless the law says we must.
+            Monty isn't a registered charity yet, so gifts aren't eligible for Gift Aid or charity tax relief. A gift doesn't buy anything: it doesn't change what anyone sees in Monty, and sponsors never appear
+            in the children's screens.
           </li>
-          <li>If we change the price, we'll email you at least 30 days before it applies to you, and you can cancel before then.</li>
-          <li>Your legal right to cancel within 14 days of buying is covered by the free trial: you can cancel during it and pay nothing.</li>
+          <li>Monthly gifts continue until you cancel. To cancel or change one, reply to your receipt email and we'll stop it straight away.</li>
+          <li>
+            Companies can choose to be thanked on our <Link to="/sponsors">sponsors page</Link> with their name, website and logo. We check every sponsor first and may decline or remove one that isn't right for a
+            children's maths app; if we decline yours, we'll refund the gift if you ask.
+          </li>
+          <li>If something went wrong with a gift (the wrong amount, a duplicate), tell us within 30 days and we'll refund it.</li>
         </ul>
 
-        <h2>Pilot families</h2>
+        <h2>Schools</h2>
         <p>
-          If you joined with a pilot code, Monty is free for the pilot and we don't ask for a card. We'll tell you before the pilot ends, and nothing is charged unless you choose to subscribe.
+          Schools can use Monty free with their pupils. <Link to="/schools">Get in touch</Link> and we'll set it up with you.
         </p>
 
         <h2>The Monty apps</h2>
@@ -101,14 +116,13 @@ export function Terms() {
 
         <h2>Using Monty fairly</h2>
         <p>
-          Please use Monty for your own family, not to run a business or a class (ask us about that). Don't copy, resell or try to take apart Monty, its questions, pictures or voice, or try to get round its limits or
+          Please use Monty for your own family, not to run a business (schools, <Link to="/schools">ask us</Link>). Don't copy, resell or try to take apart Monty, its questions, pictures or voice, or try to get round its limits or
           security. Monty, its characters, questions, pictures and Monty's voice belong to us or the people who license them to us.
         </p>
 
         <h2>If things go wrong</h2>
         <p>
-          We work hard to keep Monty running, but it may sometimes be unavailable, for example while we fix or improve it. We may change Monty's features; if a change makes Monty clearly worse for you while you're paying,
-          you can cancel and we'll refund the unused part of your subscription.
+          We work hard to keep Monty running, but it may sometimes be unavailable, for example while we fix or improve it. We may change Monty's features.
         </p>
         <p>
           We're responsible for loss or damage you suffer that's a foreseeable result of us breaking these terms or not taking reasonable care. We're not responsible for loss that wasn't foreseeable, or for business losses.

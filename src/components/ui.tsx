@@ -5,7 +5,7 @@ import { useFamily } from '../lib/family';
 import { BackIcon, DeleteKeyIcon } from './icons';
 import './ui.css';
 
-export function SetupHeader({ step, total = 5, onBack }: { step: number; total?: number; onBack?: () => void }) {
+export function SetupHeader({ step, total = 4, onBack }: { step: number; total?: number; onBack?: () => void }) {
   const navigate = useNavigate();
   return (
     <div className="setup-head">

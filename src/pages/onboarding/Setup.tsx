@@ -1,21 +1,21 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Monty } from '../../components/Monty';
 import { BinIcon, ChatCheckIcon, LockIcon, PersonIcon, PlayIcon, ShieldIcon, SpeakerIcon, TimerIcon } from '../../components/icons';
 import { InfoItem, PinPad, SetupHeader } from '../../components/ui';
 import type { Year } from '../../lib/content/types';
-import { store, type Avatar, type Plan } from '../../lib/data';
+import { store, type Avatar } from '../../lib/data';
 import { hashPin } from '../../lib/data/util';
-import { track, trackOnce } from '../../lib/analytics';
+import { track } from '../../lib/analytics';
 import { isApp } from '../../lib/platform';
 import { useFamily } from '../../lib/family';
 import { ConfirmEmailNote, ProviderButtons } from './SignIn';
 
-type Step = 1 | 2 | 3 | 4 | 5;
+type Step = 1 | 2 | 3 | 4;
 
 /**
- * Parent setup, about 5 minutes: account → privacy consent → add child →
- * free trial → parent PIN → all set. Resumes at the first unfinished step.
+ * Parent setup, about 4 minutes: account → privacy consent → add child →
+ * parent PIN → all set. Monty is free, so there is no payment step. Resumes at the first unfinished step.
  */
 export function Setup() {
   const { loading, setupStep } = useFamily();
@@ -27,7 +27,7 @@ export function Setup() {
   const view = chosen ?? setupStep;
 
   const back = (from: Step) => (from === 1 ? navigate('/app') : setView((from - 1) as Step));
-  const next = (from: Step) => setView(from === 5 ? 'done' : ((from + 1) as Step));
+  const next = (from: Step) => setView(from === 4 ? 'done' : ((from + 1) as Step));
 
   switch (view) {
     case 1:
@@ -37,9 +37,7 @@ export function Setup() {
     case 3:
       return <ChildStep onBack={() => back(3)} onDone={() => next(3)} />;
     case 4:
-      return <TrialStep onBack={() => back(4)} onDone={() => next(4)} />;
-    case 5:
-      return <PinStep onBack={() => back(5)} onDone={() => next(5)} />;
+      return <PinStep onBack={() => back(4)} onDone={() => next(4)} />;
     default:
       return <AllSet />;
   }
@@ -290,174 +288,6 @@ function ChildStep({ onBack, onDone }: StepProps) {
   );
 }
 
-function TrialStep({ onBack, onDone }: StepProps) {
-  const { parent, refresh } = useFamily();
-  const [plan, setPlan] = useState<Plan>(parent?.plan ?? 'yearly');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const returned = new URLSearchParams(window.location.search).get('checkout');
-
-  // Back from Stripe Checkout: the webhook records the trial a moment later, so wait for it.
-  useEffect(() => {
-    if (returned !== 'done') return;
-    let tries = 0;
-    const timer = window.setInterval(async () => {
-      tries += 1;
-      const p = await store.currentParent();
-      if (p?.plan) {
-        window.clearInterval(timer);
-        trackOnce('trial_started', { plan: p.plan });
-        window.history.replaceState(null, '', '/app/setup');
-        await refresh();
-        onDone();
-      } else if (tries > 20) {
-        window.clearInterval(timer);
-        setError("We're still waiting to hear from Stripe. Refresh this page in a minute.");
-      }
-    }, 1500);
-    return () => window.clearInterval(timer);
-  }, [returned, refresh, onDone]);
-
-  const go = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      // Online: Stripe Checkout takes card details for the 14-day trial and sends us back here.
-      // Demo mode: the trial is simply recorded on this device.
-      track('checkout_started', { plan });
-      if ((await store.startCheckout(plan)) === 'demo') {
-        await refresh();
-        onDone();
-      }
-    } catch (e) {
-      console.error(e);
-      setError("Couldn't open the payment page. Please try again.");
-      setBusy(false);
-    }
-  };
-
-  // The app can't sell subscriptions through Stripe (store rules), so it takes pilot codes.
-  if (isApp) {
-    return (
-      <main className="setup">
-        <SetupHeader step={4} onBack={onBack} />
-        <h1>Enter your pilot code</h1>
-        <p className="lead">Monty is free for families in the pilot. Enter the code we gave you to unlock every world for up to 3 children.</p>
-        <div className="setup-foot" style={{ marginTop: 'auto' }}>
-          <PilotCode onJoined={onDone} startOpen />
-        </div>
-      </main>
-    );
-  }
-
-  if (returned === 'done') {
-    return (
-      <main className="setup">
-        <SetupHeader step={4} onBack={onBack} />
-        <h1>Starting your trial…</h1>
-        <p className="lead">{error ?? 'Just checking with Stripe. This takes a few seconds.'}</p>
-      </main>
-    );
-  }
-  return (
-    <main className="setup">
-      <SetupHeader step={4} onBack={onBack} />
-      <h1>Try Monty free for 14 days</h1>
-      <p className="lead">Every world, weekly reports and home activities, for up to 3 children.</p>
-      <div className="setup-body" role="radiogroup" aria-label="Plan">
-        <button className="plan" role="radio" aria-checked={plan === 'yearly'} onClick={() => setPlan('yearly')}>
-          <span className="badge">Best value</span>
-          <span className="radio" />
-          <span>
-            <span className="name">Yearly</span>
-            <br />
-            <span className="sub">£4.92 a month · save about 40%</span>
-          </span>
-          <span className="price">£59</span>
-        </button>
-        <button className="plan" role="radio" aria-checked={plan === 'monthly'} onClick={() => setPlan('monthly')}>
-          <span className="radio" />
-          <span>
-            <span className="name">Monthly</span>
-            <br />
-            <span className="sub">Billed every month</span>
-          </span>
-          <span className="price">£7.99</span>
-        </button>
-        <ul className="card timeline" style={{ listStyle: 'none', margin: '8px 0 0' }}>
-          <li>
-            <span className="dot" style={{ background: 'var(--correct-green)' }} />
-            <span>
-              <strong>Today</strong> · full access starts, nothing to pay
-            </span>
-          </li>
-          <li>
-            <span className="dot" style={{ background: 'var(--horn-orange)' }} />
-            <span>
-              <strong>Day 11</strong> · we email to remind you the trial is ending
-            </span>
-          </li>
-          <li>
-            <span className="dot" style={{ background: 'var(--monty-blue)' }} />
-            <span>
-              <strong>Day 14</strong> · your plan starts at {plan === 'yearly' ? '£59 for the year' : '£7.99 a month'}
-            </span>
-          </li>
-        </ul>
-      </div>
-      <div className="setup-foot">
-        {error && <p className="error">{error}</p>}
-        <button className="btn btn-primary btn-block" onClick={go} disabled={busy}>
-          {busy ? 'Opening…' : 'Start free trial'}
-        </button>
-        <p className="fineprint">Cancel any time before day 14 and you won't be charged.</p>
-        <PilotCode onJoined={onDone} />
-      </div>
-    </main>
-  );
-}
-
-/** Families in the pilot get Monty free with a code instead of starting a trial. */
-function PilotCode({ onJoined, startOpen = false }: { onJoined: () => void; startOpen?: boolean }) {
-  const { refresh } = useFamily();
-  const [open, setOpen] = useState(startOpen);
-  const [code, setCode] = useState('');
-  const [state, setState] = useState<'idle' | 'checking' | 'wrong'>('idle');
-  if (!open) {
-    return (
-      <button className="link-btn pilot-link" onClick={() => setOpen(true)}>
-        I have a pilot code
-      </button>
-    );
-  }
-  return (
-    <form
-      className="pilot-form"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setState('checking');
-        if (await store.joinPilot(code)) {
-          track('pilot_joined');
-          await refresh();
-          onJoined();
-        } else {
-          track('pilot_code_rejected');
-          setState('wrong');
-        }
-      }}
-    >
-      <div className="field">
-        <label htmlFor="pilot-code">Pilot code</label>
-        <input id="pilot-code" autoComplete="off" autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value)} />
-      </div>
-      {state === 'wrong' && <p className="error">That code didn't work. Check it and try again.</p>}
-      <button className="btn btn-outline btn-block" disabled={!code.trim() || state === 'checking'}>
-        {state === 'checking' ? 'Checking…' : 'Join the pilot'}
-      </button>
-    </form>
-  );
-}
-
 function PinStep({ onBack, onDone }: StepProps) {
   const { parent, refresh } = useFamily();
   const [first, setFirst] = useState<string | null>(null);
@@ -475,7 +305,7 @@ function PinStep({ onBack, onDone }: StepProps) {
       return;
     }
     await store.updateParent({ pinHash: await hashPin(parent!.id, pin) });
-    track('setup_completed', { pilot: Boolean(parent?.pilot), plan: parent?.plan ?? null });
+    track('setup_completed', { pilot: Boolean(parent?.pilot) });
     void store.sendWelcome(); // in the background: setup doesn't wait for the email
     await refresh();
     onDone();
@@ -483,12 +313,12 @@ function PinStep({ onBack, onDone }: StepProps) {
 
   return (
     <main className="setup">
-      <SetupHeader step={5} onBack={onBack} />
+      <SetupHeader step={4} onBack={onBack} />
       <h1>{first ? 'Enter it again' : 'Set a parent PIN'}</h1>
       <p className="lead">
         {mismatch
           ? "Those didn't match. Let's try again."
-          : "You'll need it to see reports, change settings and manage your subscription. Keep it secret from little ones."}
+          : "You'll need it to see reports and change settings. Keep it secret from little ones."}
       </p>
       <div className="setup-body">
         <PinPad key={first ?? 'first'} onComplete={complete} error={mismatch} />

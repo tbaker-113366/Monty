@@ -4,6 +4,7 @@ import { BinIcon, ChatCheckIcon, PersonIcon, ShieldIcon, SpeakerIcon } from '../
 import { SimpleTenFrame } from '../../components/Visuals';
 import { WORLDS } from '../../lib/content/worlds';
 import { MarketingLayout } from './MarketingLayout';
+import { SponsorStrip } from './Sponsors';
 
 export function Home() {
   return (
@@ -18,13 +19,13 @@ export function Home() {
           </p>
           <div className="mk-cta-row">
             <Link to="/app/setup" className="btn btn-primary">
-              Start your free 14 days
+              Get started, it's free
             </Link>
             <a href="#how" className="link-btn">
               See how it works
             </a>
           </div>
-          <p className="mk-note">About 6 minutes a day · Follows the National Curriculum · No ads, ever</p>
+          <p className="mk-note">Free for every family · Follows the National Curriculum · No ads, ever</p>
         </div>
         <div className="mk-hero-art">
           <div className="mk-hero-circle">
@@ -165,28 +166,35 @@ export function Home() {
         </div>
       </section>
 
-      <section id="pricing" className="mk-section">
-        <h2>One price for the whole family</h2>
-        <p className="mk-sub">Up to 3 children, every world, weekly reports and home activities. Try it free for 14 days.</p>
-        <div className="mk-prices">
-          <article className="mk-card mk-price best">
-            <span className="badge">Best value</span>
-            <h3>Yearly</h3>
-            <p className="amount">£59</p>
-            <p className="muted">£4.92 a month · save about 40%</p>
+      <section id="free" className="mk-section">
+        <h2>Free for every child</h2>
+        <p className="mk-sub">
+          No trial, no subscription, no card. Every world, weekly reports and home activities for up to 3 children, paid for by people and companies who want every child to love maths.
+        </p>
+        <div className="mk-steps mk-free">
+          <article className="mk-card">
+            <h3>Families</h3>
+            <p>Set up in four minutes and play straight away. Everything is included.</p>
+            <Link to="/app/setup" className="btn btn-primary">
+              Get started
+            </Link>
           </article>
-          <article className="mk-card mk-price">
-            <h3>Monthly</h3>
-            <p className="amount">£7.99</p>
-            <p className="muted">Billed every month</p>
+          <article className="mk-card">
+            <h3>Schools</h3>
+            <p>Use Monty with your Year 1 to 3 classes, at school and at home, free.</p>
+            <Link to="/schools" className="btn btn-outline">
+              Monty for schools
+            </Link>
+          </article>
+          <article className="mk-card">
+            <h3>Supporters</h3>
+            <p>Gifts keep Monty free. Companies can be thanked on our sponsors page.</p>
+            <Link to="/donate" className="btn btn-outline">
+              Support Monty
+            </Link>
           </article>
         </div>
-        <div className="mk-cta-row" style={{ justifyContent: 'center' }}>
-          <Link to="/app/setup" className="btn btn-primary">
-            Start your free 14 days
-          </Link>
-        </div>
-        <p className="mk-note center">We remind you on day 12. Cancel before day 14 and you won't be charged.</p>
+        <SponsorStrip />
       </section>
 
       <section className="mk-final">

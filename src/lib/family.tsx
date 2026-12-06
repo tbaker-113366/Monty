@@ -48,11 +48,9 @@ export function FamilyProvider({ children: content }: { children: ReactNode }) {
       ? 2
       : children.length === 0
         ? 3
-        : !parent.plan
+        : !parent.pinHash
           ? 4
-          : !parent.pinHash
-            ? 5
-            : 'done';
+          : 'done';
 
   return <FamilyContext.Provider value={{ ...state, refresh, setupStep }}>{content}</FamilyContext.Provider>;
 }

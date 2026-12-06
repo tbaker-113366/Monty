@@ -110,11 +110,10 @@ Deno.serve(async (req) => {
   const { data: skills, error: skillsError } = await db.from('skills').select('id, name, year');
   if (skillsError) throw skillsError;
 
-  // Paying and trialling families only.
+  // Monty is free, so every family gets a report.
   const { data: children, error } = await db
     .from('children')
-    .select('id, nickname, school_year, placed_at, parents!inner(email, report_emails, subscription_status, pilot)')
-    .in('parents.subscription_status', ['trialing', 'active'])
+    .select('id, nickname, school_year, placed_at, parents!inner(email, report_emails, pilot)')
     .not('placed_at', 'is', null);
   if (error) throw error;
 

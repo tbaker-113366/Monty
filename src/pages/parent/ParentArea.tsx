@@ -64,21 +64,6 @@ function Dashboard() {
     );
   }, [children]);
 
-  // Back from restarting the plan in Stripe: the webhook updates the account a moment later.
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('checkout') !== 'done') return;
-    let n = 0;
-    const timer = window.setInterval(() => {
-      n += 1;
-      refresh();
-      if (n >= 8) window.clearInterval(timer);
-    }, 2000);
-    window.history.replaceState(null, '', '/app/parent');
-    return () => window.clearInterval(timer);
-  }, [refresh]);
-
-  const trialEnds = parent?.trialStartedAt ? new Date(new Date(parent.trialStartedAt).getTime() + 14 * 86400000) : null;
-
   return (
     <main className="parent">
       <header className="parent-head">
@@ -134,32 +119,11 @@ function Dashboard() {
             <VoiceTest />
           </Row>
           <Row label="Plan">
-            <span>
-              {parent?.pilot ? 'Pilot family · free during the pilot' : parent?.plan === 'yearly' ? 'Yearly, £59' : 'Monthly, £7.99'}
-              {parent?.pilot ? '' : ` · ${STATUS[parent?.subscriptionStatus ?? 'none']}`}
-              {parent?.subscriptionStatus === 'trialing' && trialEnds
-                ? ` until ${trialEnds.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`
-                : ''}
-            </span>
-            {!isApp && store.mode === 'supabase' && !parent?.pilot && parent?.subscriptionStatus === 'cancelled' && (
-              <button
-                className="btn btn-primary"
-                onClick={() => (track('plan_restart_started'), store.startCheckout(parent.plan ?? 'monthly', true).catch(() => window.alert("Couldn't open the payment page. Please try again.")))}
-              >
-                Restart plan
-              </button>
-            )}
-            {!isApp && store.mode === 'supabase' && !parent?.pilot && parent?.subscriptionStatus !== 'cancelled' && (
-              <button
-                className="btn btn-outline"
-                onClick={async () => {
-                  const url = await store.billingPortalUrl().catch(() => null);
-                  if (url) window.location.assign(url);
-                  else window.alert("Couldn't open billing just now. Please try again.");
-                }}
-              >
-                Manage or cancel
-              </button>
+            <span>Free for every family, paid for by donations.</span>
+            {!isApp && (
+              <Link to="/donate" className="btn btn-outline">
+                Support Monty
+              </Link>
             )}
           </Row>
           {store.mode === 'supabase' && (
@@ -215,7 +179,7 @@ function Dashboard() {
             <button
               className="btn btn-outline danger"
               onClick={async () => {
-                if (!window.confirm('Delete your Monty account? This deletes your account, your children\'s profiles and progress, and stops any subscription. This can\'t be undone.')) return;
+                if (!window.confirm('Delete your Monty account? This deletes your account, your children\'s profiles and progress. This can\'t be undone.')) return;
                 if (!window.confirm('Are you sure? Everything will be deleted now.')) return;
                 try {
                   await store.deleteAccount();
@@ -297,7 +261,7 @@ function CheckIn() {
           </div>
         </fieldset>
         <fieldset>
-          <legend>Would you pay £7.99 a month for Monty?</legend>
+          <legend>Would you recommend Monty to another family?</legend>
           <div className="choices" role="radiogroup">
             {(['yes', 'maybe', 'no'] as const).map((v) => (
               <button type="button" key={v} role="radio" aria-checked={f.wouldPay === v} className={f.wouldPay === v ? 'on' : ''} onClick={() => set({ wouldPay: v })}>
@@ -321,7 +285,6 @@ function CheckIn() {
   );
 }
 
-const STATUS = { none: 'not started', trialing: 'free trial', active: 'active', cancelled: 'cancelled' } as const;
 
 /** Asks the `voice` function for a clip and plays it, so a grown-up can see whether ElevenLabs is working, and why not. */
 function VoiceTest() {

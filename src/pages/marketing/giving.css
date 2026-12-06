@@ -1,0 +1,464 @@
+/* Donate, sponsors and schools pages */
+
+.give {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 32px 24px 56px;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 480px);
+  gap: 48px;
+  align-items: start;
+}
+.give-story h1 {
+  font-size: clamp(2.4rem, 5vw, 3.8rem);
+}
+.give-points {
+  list-style: none;
+  padding: 0;
+  margin: 28px 0 0;
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+}
+.give-points li {
+  position: relative;
+  padding-left: 40px;
+  color: var(--ink-soft);
+  font-size: 1.08rem;
+}
+.give-points li b {
+  color: var(--ink);
+}
+.give-points li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--correct-green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 16px no-repeat;
+}
+.give-art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 28px;
+}
+
+.give-card {
+  background: var(--white);
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  box-shadow: 0 8px 0 var(--ink);
+}
+.give-card fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.give-card legend {
+  font-weight: 800;
+  margin-bottom: 10px;
+  padding: 0;
+}
+.give-card textarea {
+  width: 100%;
+  padding: 14px 20px;
+  border: 3px solid var(--line);
+  border-radius: 18px;
+  font: inherit;
+  font-size: 1.05rem;
+  color: var(--ink);
+  resize: vertical;
+}
+.give-card textarea:focus {
+  outline: none;
+  border-color: var(--monty-blue);
+}
+.give-card .field input {
+  min-height: 54px;
+}
+
+.give-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--cream);
+  border-radius: var(--pill);
+  padding: 5px;
+  gap: 4px;
+}
+.give-toggle button {
+  min-height: 50px;
+  border: 0;
+  border-radius: var(--pill);
+  background: transparent;
+  font: inherit;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.give-toggle button[aria-checked='true'] {
+  background: var(--monty-blue);
+  color: var(--white);
+}
+.give-toggle.small button {
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.give-amounts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.give-amounts legend {
+  grid-column: 1 / -1;
+}
+.give-amount {
+  min-height: 60px;
+  border: 3px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+.give-amount small {
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-quiet);
+  margin-left: 2px;
+}
+.give-amount[aria-pressed='true'] {
+  border-color: var(--monty-blue);
+  background: var(--monty-blue-soft);
+  box-shadow: inset 0 0 0 2px var(--monty-blue);
+}
+.give-other {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 3px solid var(--line);
+  border-radius: 16px;
+  padding: 0 16px;
+  min-height: 60px;
+  font-weight: 800;
+}
+.give-other.on {
+  border-color: var(--monty-blue);
+  box-shadow: inset 0 0 0 2px var(--monty-blue);
+}
+.give-other-input {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+.give-other-input input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+}
+
+.give-public {
+  display: grid;
+  gap: 10px;
+}
+.give-choice {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  border: 3px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  cursor: pointer;
+}
+.give-choice.on {
+  border-color: var(--monty-blue);
+  background: var(--monty-blue-soft);
+}
+.give-choice input {
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--monty-blue);
+  flex: none;
+}
+.give-choice span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.give-choice small {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+.give-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.give-logo-row img {
+  max-width: 160px;
+  max-height: 64px;
+  object-fit: contain;
+  border: 2px dashed var(--line);
+  border-radius: 10px;
+  padding: 6px;
+  background: var(--white);
+}
+.give-logo-empty {
+  color: var(--ink-quiet);
+  border: 2px dashed var(--line);
+  border-radius: 10px;
+  padding: 16px 18px;
+  font-size: 0.92rem;
+}
+.give-logo-row .btn {
+  min-height: 46px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.give-faq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+.give-faq-grid h3 {
+  margin-top: 0;
+}
+
+.give-thanks {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+.give-thanks h1 {
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+}
+.give-thanks .mk-lead {
+  margin: 0 auto;
+}
+
+/* Sponsors */
+.sponsors-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-bottom: 16px;
+}
+.sponsors-hero h1 {
+  font-size: clamp(2.4rem, 5vw, 3.6rem);
+  margin-top: 12px;
+}
+.sponsors-hero .mk-sub {
+  margin-bottom: 0;
+}
+.sponsors-list {
+  padding-top: 16px;
+}
+.sponsors-empty {
+  max-width: 560px;
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  border: var(--border);
+}
+.sponsor-tier + .sponsor-tier {
+  margin-top: 40px;
+}
+.sponsor-tier h2 {
+  font-size: 1.8rem;
+  margin-bottom: 16px;
+}
+.sponsor-tier h2 small {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--ink-quiet);
+  font-weight: 700;
+  margin-left: 8px;
+}
+.sponsor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+.sponsor-grid.champion {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+.sponsor-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  color: var(--ink);
+  text-decoration: none;
+  border: 3px solid transparent;
+}
+a.sponsor-card:hover {
+  border-color: var(--monty-blue);
+}
+.sponsor-card.champion {
+  border-color: var(--belly-yellow);
+  padding: 30px;
+}
+.sponsor-logo {
+  max-width: 100%;
+  height: 64px;
+  object-fit: contain;
+}
+.sponsor-card.champion .sponsor-logo {
+  height: 90px;
+}
+.sponsor-initials {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--monty-blue-soft);
+  color: var(--monty-blue-dark);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.sponsor-name {
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.sponsor-meta {
+  color: var(--ink-quiet);
+  font-size: 0.9rem;
+}
+.sponsor-strip {
+  margin-top: 40px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.sponsor-strip-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+}
+.sponsor-strip-item img {
+  height: 44px;
+  max-width: 160px;
+  object-fit: contain;
+}
+
+/* Schools */
+.schools-circle {
+  background: #e3f4e9;
+}
+.schools-why .info-item p {
+  margin: 0;
+}
+.schools-enquire {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 520px);
+  gap: 48px;
+  align-items: start;
+}
+.schools-enquire-side h2 {
+  font-size: clamp(2rem, 4vw, 2.8rem);
+}
+.schools-enquire-side .give-art {
+  justify-content: flex-start;
+}
+.field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.schools-year-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.schools-year-chips button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--pill);
+  border: 3px solid var(--line);
+  background: var(--white);
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+.schools-year-chips button[aria-pressed='true'] {
+  border-color: var(--monty-blue);
+  background: var(--monty-blue);
+  color: var(--white);
+}
+.schools-sent {
+  align-items: center;
+  text-align: center;
+}
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+@media (max-width: 860px) {
+  .give,
+  .schools-enquire {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .give-faq-grid {
+    grid-template-columns: 1fr;
+  }
+  .give-story .give-art {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .give-card {
+    padding: 20px;
+  }
+  .give-amounts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .field-pair {
+    grid-template-columns: 1fr;
+  }
+}

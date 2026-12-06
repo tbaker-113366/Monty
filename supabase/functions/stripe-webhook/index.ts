@@ -1,79 +1,52 @@
-// Stripe tells us about trials, payments and cancellations here. Deploy with --no-verify-jwt:
-// Stripe can't send a Supabase token, so every event is checked against the signing secret instead.
+// Stripe tells us about gifts here. Deploy with --no-verify-jwt: Stripe can't send a Supabase token.
+// Every event is checked: against the STRIPE_WEBHOOK_SECRET signing secret when it is set,
+// otherwise by fetching the event back from Stripe with our own key (so a forged one is ignored).
 import Stripe from 'npm:stripe@17';
-import { admin, env, escapeHtml, sendEmail, stripe } from '../_shared/clients.ts';
+import { admin, siteUrl, stripe } from '../_shared/clients.ts';
+import { recordPaid } from '../_shared/giving.ts';
 
-const STATUS: Record<string, 'trialing' | 'active' | 'cancelled' | 'none'> = {
-  trialing: 'trialing',
-  active: 'active',
-  past_due: 'active', // Stripe retries the card; keep access while it does
-  canceled: 'cancelled',
-  unpaid: 'cancelled',
-  incomplete_expired: 'cancelled',
-  incomplete: 'none',
-  paused: 'cancelled',
-};
+async function verified(req: Request): Promise<Stripe.Event | null> {
+  const body = await req.text();
+  const secret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
+  if (secret) {
+    const signature = req.headers.get('Stripe-Signature');
+    if (!signature) return null;
+    try {
+      return await stripe().webhooks.constructEventAsync(body, signature, secret, undefined, Stripe.createSubtleCryptoProvider());
+    } catch (e) {
+      console.error('Bad signature', e);
+      return null;
+    }
+  }
+  try {
+    const id = JSON.parse(body)?.id;
+    if (typeof id !== 'string' || !id.startsWith('evt_')) return null;
+    return await stripe().events.retrieve(id);
+  } catch (e) {
+    console.error('Could not check the event with Stripe', e);
+    return null;
+  }
+}
 
 Deno.serve(async (req) => {
-  const signature = req.headers.get('Stripe-Signature');
-  if (!signature) return new Response('No signature', { status: 400 });
-  const body = await req.text();
-
-  let event: Stripe.Event;
-  try {
-    event = await stripe().webhooks.constructEventAsync(
-      body,
-      signature,
-      env('STRIPE_WEBHOOK_SECRET'),
-      undefined,
-      Stripe.createSubtleCryptoProvider(),
-    );
-  } catch (e) {
-    console.error('Bad signature', e);
-    return new Response('Bad signature', { status: 400 });
-  }
+  const event = await verified(req);
+  if (!event) return new Response('Not a Stripe event', { status: 400 });
 
   const db = admin();
   try {
     switch (event.type) {
-      case 'checkout.session.completed': {
-        const s = event.data.object;
-        const parentId = s.client_reference_id ?? s.metadata?.parent_id;
-        if (!parentId) break;
-        const subId = typeof s.subscription === 'string' ? s.subscription : s.subscription?.id;
-        const sub = subId ? await stripe().subscriptions.retrieve(subId) : null;
-        const status = sub ? (STATUS[sub.status] ?? 'none') : 'trialing';
-        const { data: before } = await db.from('parents').select('trial_started_at').eq('id', parentId).single();
-        await db
-          .from('parents')
-          .update({
-            stripe_customer_id: typeof s.customer === 'string' ? s.customer : s.customer?.id,
-            plan: s.metadata?.plan === 'yearly' ? 'yearly' : 'monthly',
-            trial_started_at: before?.trial_started_at ?? new Date(event.created * 1000).toISOString(),
-            subscription_status: status,
-          })
-          .eq('id', parentId);
+      case 'checkout.session.completed':
+      case 'checkout.session.async_payment_succeeded':
+        await recordPaid(db, event.data.object, siteUrl(null));
+        break;
+      case 'checkout.session.expired': {
+        const id = event.data.object.metadata?.donation_id;
+        if (id) await db.from('donations').update({ status: 'abandoned' }).eq('id', id).eq('status', 'pending');
         break;
       }
-      case 'customer.subscription.updated':
       case 'customer.subscription.deleted': {
-        const sub = event.data.object;
-        const customer = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
-        const status = event.type === 'customer.subscription.deleted' ? 'cancelled' : (STATUS[sub.status] ?? 'none');
-        const plan = sub.items.data[0]?.price.recurring?.interval === 'year' ? 'yearly' : 'monthly';
-        await db.from('parents').update({ subscription_status: status, plan }).eq('stripe_customer_id', customer);
-        break;
-      }
-      case 'customer.subscription.trial_will_end': {
-        // Stripe sends this 3 days before the trial ends (day 11).
-        const sub = event.data.object;
-        const customer = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
-        const { data: parent } = await db.from('parents').select('email, plan').eq('stripe_customer_id', customer).maybeSingle();
-        if (!parent || !sub.trial_end) break;
-        const ends = new Date(sub.trial_end * 1000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-        const price = parent.plan === 'yearly' ? '£59 for the year' : '£7.99 a month';
-        const text = `Your Monty free trial ends on ${ends}. After that your plan starts at ${price}. Nothing to do if you'd like to carry on. To cancel, open Monty, go to the grown-ups area and choose "Manage or cancel".`;
-        await sendEmail(parent.email, 'Your Monty trial ends in 3 days', `<p>${escapeHtml(text)}</p>`, text);
+        // A monthly gift stopped: it drops off the sponsors page.
+        await db.from('donations').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('stripe_subscription_id', event.data.object.id);
         break;
       }
     }

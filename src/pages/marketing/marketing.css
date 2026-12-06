@@ -386,7 +386,40 @@
     text-align: center;
     margin: 0 16px 40px;
   }
+  .mk-nav nav a.mk-nav-hide {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .mk-nav {
+    padding: 14px 16px;
+  }
+  .mk-nav nav {
+    gap: 10px;
+  }
   .mk-nav nav a:not(.btn) {
     display: none;
   }
+  .mk-nav-btn {
+    padding: 0 16px;
+  }
+  .mk-logo {
+    font-size: 1.5rem;
+  }
+}
+
+.mk-free .mk-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.mk-free .mk-card h3 {
+  margin-top: 0;
+}
+.mk-free .mk-card .btn {
+  margin-top: auto;
+}
+.mk-free .mk-card p {
+  margin-bottom: 16px;
 }

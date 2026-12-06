@@ -26,7 +26,6 @@ const WhoIsPlaying = page(() => import('./pages/play/WhoIsPlaying'), 'WhoIsPlayi
 const Shop = page(() => import('./pages/play/Shop'), 'Shop');
 const StickerBook = page(() => import('./pages/play/StickerBook'), 'StickerBook');
 const WorldMap = page(() => import('./pages/play/WorldMap'), 'WorldMap');
-const Resting = page(() => import('./pages/play/Resting'), 'Resting');
 const RestGate = page(() => import('./pages/play/ScreenRest'), 'RestGate');
 
 /** One pageview per route change, once we know who is signed in (analytics skips the child's screens itself). */
@@ -40,6 +39,11 @@ function PageViews() {
 }
 
 const ContentReview = page(() => import('./pages/ContentReview'), 'ContentReview');
+const Donate = page(() => import('./pages/marketing/Donate'), 'Donate');
+const DonateThanks = page(() => import('./pages/marketing/Donate'), 'DonateThanks');
+const Sponsors = page(() => import('./pages/marketing/Sponsors'), 'Sponsors');
+const SponsorApprove = page(() => import('./pages/marketing/Sponsors'), 'SponsorApprove');
+const Schools = page(() => import('./pages/marketing/Schools'), 'Schools');
 
 /** /app: welcome if signed out, setup if unfinished, otherwise straight to play. */
 function AppEntry() {
@@ -50,13 +54,12 @@ function AppEntry() {
   return <Navigate to="/app/play" replace />;
 }
 
-/** Child and parent screens need a finished setup. Play also needs a live subscription. */
-function Ready({ children, play = true }: { children: ReactNode; play?: boolean }) {
+/** Child and parent screens need a finished setup. Monty is free, so nothing else is checked. */
+function Ready({ children }: { children: ReactNode }) {
   const { loading, parent, setupStep } = useFamily();
   if (loading) return null;
   if (!parent) return <Navigate to="/app" replace />;
   if (setupStep !== 'done') return <Navigate to="/app/setup" replace />;
-  if (play && parent.subscriptionStatus === 'cancelled' && !parent.pilot) return <Resting />;
   return children;
 }
 
@@ -72,6 +75,11 @@ export default function App() {
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/delete-account" element={<DeleteAccount />} />
+          <Route path="/donate" element={<Donate />} />
+          <Route path="/donate/thanks" element={<DonateThanks />} />
+          <Route path="/sponsors" element={<Sponsors />} />
+          <Route path="/sponsors/approve" element={<SponsorApprove />} />
+          <Route path="/schools" element={<Schools />} />
 
           {/* The app */}
           <Route path="/app" element={<AppEntry />} />
@@ -85,7 +93,7 @@ export default function App() {
           <Route path="/app/play/:childId/world/:worldId" element={<Ready><RestGate><Game key="session" /></RestGate></Ready>} />
           <Route path="/app/play/:childId/stickers" element={<Ready><RestGate><StickerBook /></RestGate></Ready>} />
           <Route path="/app/play/:childId/shop" element={<Ready><RestGate><Shop /></RestGate></Ready>} />
-          <Route path="/app/parent" element={<Ready play={false}><ParentArea /></Ready>} />
+          <Route path="/app/parent" element={<Ready><ParentArea /></Ready>} />
           <Route path="/app/content-review" element={<ContentReview />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
