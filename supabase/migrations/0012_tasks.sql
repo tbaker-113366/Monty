@@ -86,5 +86,5 @@ begin
 end;
 $$;
 
-revoke all on function public.finish_task_play(uuid, uuid, jsonb) from public;
+revoke all on function public.finish_task_play(uuid, uuid, jsonb) from public, anon;
 grant execute on function public.finish_task_play(uuid, uuid, jsonb) to authenticated;
