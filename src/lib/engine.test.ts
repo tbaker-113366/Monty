@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { TEMPLATES } from './content/templates';
-import { SKILLS } from './content/worlds';
+import { SKILLS, WORLDS, skillById } from './content/worlds';
 import { formatAnswer, fractionCode, fractionWords, scoreCode, timeCode, timeWords } from './content/format';
 import {
   MASTERED,
+  STEP_BACK_BELOW,
   Warmup,
   frontierSkill,
   isWorldUnlocked,
   makeQuestion,
   mulberry32,
   planSession,
+  skillsForChild,
   starsFor,
   updateMastery,
   worldStars,
@@ -174,7 +176,7 @@ describe('worlds and sessions', () => {
   it('opens Counting Cove first and keeps Bond Bay shut until there is progress', () => {
     expect(isWorldUnlocked('counting-cove', 1, {})).toBe(true);
     expect(isWorldUnlocked('bond-bay', 1, {})).toBe(false);
-    expect(isWorldUnlocked('bond-bay', 1, { 'cc-count-20': MASTERED, 'cc-one-more-less': 30 })).toBe(true);
+    expect(isWorldUnlocked('bond-bay', 1, { 'cc-count-20': MASTERED, 'cc-one-more-less': 30, 'cc-count-100': 30 })).toBe(true);
     expect(isWorldUnlocked('plus-peaks', 3, {})).toBe(false);
   });
 
@@ -193,8 +195,66 @@ describe('worlds and sessions', () => {
   });
 
   it('only teaches skills up to the child’s year', () => {
-    expect(frontierSkill('counting-cove', 1, { 'cc-count-20': 90, 'cc-one-more-less': 90 }).year).toBe(1);
-    expect(worldStars('counting-cove', 1, { 'cc-count-20': 90, 'cc-one-more-less': 90 })).toBe(3);
+    const y1 = { 'cc-count-20': 90, 'cc-one-more-less': 90, 'cc-count-100': 90 };
+    expect(frontierSkill('counting-cove', 1, y1).year).toBe(1);
+    expect(worldStars('counting-cove', 1, y1)).toBe(3);
+  });
+
+  it('starts each child on their own year, and steps back only when an earlier skill slips', () => {
+    // A new Year 3 child on Plus Peaks starts on Year 3 work, not adding within 20.
+    expect(frontierSkill('plus-peaks', 3, {}).id).toBe('pp-sub-tens-3d');
+    expect(planSession('plus-peaks', 3, {}, mulberry32(1)).every((q) => skillById(q.skillId)!.year >= 2)).toBe(true);
+    // Year 2 on Counting Cove starts at tens and ones.
+    expect(frontierSkill('counting-cove', 2, {}).id).toBe('cc-tens-ones');
+    // One slip on an earlier skill isn't enough to go back; several are.
+    expect(frontierSkill('plus-peaks', 3, { 'pp-add-20': MASTERED - 6 }).id).toBe('pp-sub-tens-3d');
+    expect(frontierSkill('plus-peaks', 3, { 'pp-add-20': STEP_BACK_BELOW - 2 }).id).toBe('pp-add-20');
+    // Stars count the child's own year: nothing yet for a new Year 3 child.
+    expect(worldStars('plus-peaks', 3, {})).toBe(0);
+    expect(worldStars('plus-peaks', 3, { 'pp-sub-tens-3d': MASTERED })).toBe(3);
+    // Year 1 children get Year 1 work on the islands that used to start in Year 2.
+    for (const w of ['tally-dunes', 'share-volcano'] as const) expect(skillsForChild(w, 1).every((s) => s.year === 1)).toBe(true);
+  });
+
+  it('no island gives a child questions above their year', () => {
+    for (const year of [1, 2, 3] as const) {
+      for (const w of WORLDS) {
+        const qs = planSession(w.id, year, {}, mulberry32(year * 100 + w.unlockOrder));
+        for (const q of qs) expect(skillById(q.skillId)!.year, `${w.id} year ${year}: ${q.templateId}`).toBeLessThanOrEqual(year);
+      }
+    }
+  });
+
+  it('comes at a weak skill a different way, with the mistake the child keeps making', () => {
+    // Bonds to 20 answered wrong twice on the frames: the next round uses other ways.
+    const history = [
+      { templateId: 'bb-bonds-20.frames', isCorrect: false, mistakeTag: 'off-by-one' as const },
+      { templateId: 'bb-bonds-20.frames', isCorrect: false, mistakeTag: 'off-by-one' as const },
+    ];
+    const mastery = { 'bb-bonds-10': 90, 'bb-bridge-10': 90, 'bb-bonds-20': 50 };
+    for (let seed = 1; seed <= 20; seed++) {
+      const qs = planSession('bond-bay', 1, mastery, mulberry32(seed), 8, history).filter((q) => q.skillId === 'bb-bonds-20');
+      const ways = new Set(qs.map((q) => q.templateId));
+      expect(ways.size, `seed ${seed}`).toBeGreaterThan(1);
+      expect(qs[0].templateId, `seed ${seed}`).not.toBe('bb-bonds-20.frames');
+    }
+    // Each skill is asked in more than one way in a round when it can be.
+    const plain = planSession('counting-cove', 1, { 'cc-count-20': 90, 'cc-one-more-less': 90, 'cc-count-100': 50 }, mulberry32(3));
+    expect(new Set(plain.filter((q) => q.skillId === 'cc-count-100').map((q) => q.templateId)).size).toBeGreaterThan(1);
+  });
+
+  it('sends review to the shakiest skills', () => {
+    const mastery = { 'bb-bonds-10': 95, 'bb-bridge-10': 45, 'bb-bonds-20': 30 };
+    const history = [1, 2, 3].map(() => ({ templateId: 'bb-bridge-10.two-frames', isCorrect: false, mistakeTag: null }));
+    let shaky = 0;
+    let solid = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      for (const q of planSession('bond-bay', 1, mastery, mulberry32(seed), 8, history)) {
+        if (q.skillId === 'bb-bridge-10') shaky++;
+        if (q.skillId === 'bb-bonds-10') solid++;
+      }
+    }
+    expect(shaky).toBeGreaterThan(solid * 2);
   });
 
   it('plans a session of new work with some review', () => {

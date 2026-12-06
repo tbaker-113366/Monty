@@ -2,6 +2,7 @@ import { buildChoices, randInt, reverseDigits } from './choices';
 import { MORE_TEMPLATES } from './moreTemplates';
 import { ACTIVITY_TEMPLATES } from './activityTemplates';
 import { FAR_AWAY_TEMPLATES } from './farAwayTemplates';
+import { CREW_TEMPLATES } from './crewTemplates';
 import type { QuestionTemplate } from './types';
 import { fadeFirst, fillEmpties, frame, frames, numberCounters, startCountingEmpties } from './visualBuilders';
 
@@ -485,6 +486,6 @@ export const TEMPLATES: QuestionTemplate[] = [
   },
 ];
 
-TEMPLATES.push(...MORE_TEMPLATES, ...ACTIVITY_TEMPLATES, ...FAR_AWAY_TEMPLATES);
+TEMPLATES.push(...MORE_TEMPLATES, ...ACTIVITY_TEMPLATES, ...FAR_AWAY_TEMPLATES, ...CREW_TEMPLATES);
 
 export const templatesForSkill = (skillId: string) => TEMPLATES.filter((t) => t.skillId === skillId);

@@ -10,6 +10,7 @@ import { store } from '../../lib/data';
 import {
   BREAK_AFTER_MS,
   Warmup,
+  masteryOf,
   planSession,
   similarQuestion,
   starsFor,
@@ -18,6 +19,7 @@ import {
 } from '../../lib/engine';
 import { useFamily } from '../../lib/family';
 import { DanceFloor } from '../../components/Dance';
+import { CrewMember, guestFor } from '../../components/Crew';
 import { OUTFITS, STICKERS, celebrationOf, newRewards, type OutfitId, type Reward, type StickerId } from '../../lib/rewards';
 import { Sticker } from '../../components/Sticker';
 import { formatAnswer } from '../../lib/content/format';
@@ -82,6 +84,8 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
   const [isFollowUp, setIsFollowUp] = useState(false);
   const [won, setWon] = useState<Reward[]>([]);
   const [dancing, setDancing] = useState(false);
+  /** The island friend's reaction: a hop for a right answer, a little splash for a wrong one. */
+  const [guestMood, setGuestMood] = useState<'cheer' | 'oops' | null>(null);
 
   const speak = useCallback((t: string) => {
     setText(t);
@@ -100,6 +104,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
       setTried([]);
       setChosen(null);
       setEarned(0);
+      setGuestMood(null);
       setFace('thinking');
       speak(followUp ? `${line('similar')} ${next.speech}` : next.speech);
     },
@@ -169,10 +174,17 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
       setFace('happy');
       speak(line('warmupStart')).then(() => s.alive && present(first));
     } else {
-      s.queue = planSession(worldId as WorldId, child.schoolYear, s.mastery);
-      // The whole round is known now: have each question ready in Monty's voice before it comes up.
-      warm([line('similar'), ...s.queue.map((x) => x.speech)], true);
-      present(s.queue[0]);
+      // Recent answers show where the child keeps slipping, so the round can come at it a new way.
+      store
+        .recentAttempts(child.id, 60)
+        .catch(() => [])
+        .then((history) => {
+          if (!s.alive) return;
+          s.queue = planSession(worldId as WorldId, child.schoolYear, s.mastery, Math.random, undefined, history);
+          // The whole round is known now: have each question ready in Monty's voice before it comes up.
+          warm([line('similar'), ...s.queue.map((x) => x.speech)], true);
+          present(s.queue[0]);
+        });
     }
   }, [child, progress, warmup, worldId, present, speak]);
 
@@ -194,7 +206,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
   const saveMastery = (question: Question, outcome: { correct: boolean; hintsUsed: number; sawWalkthrough: boolean }) => {
     const s = g.current;
     if (s.warm) return;
-    const pct = updateMastery(s.mastery[question.skillId] ?? 0, outcome);
+    const pct = updateMastery(masteryOf(question.skillId, child.schoolYear, s.mastery), outcome);
     s.mastery[question.skillId] = pct;
     store.setMastery(child.id, question.skillId, pct).catch(console.error);
   };
@@ -249,6 +261,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
       setStars(s.stars);
       setEarned(got);
       setPhase('right');
+      setGuestMood('cheer');
       setFace('cheering');
       s.warm?.record(q, hintsUsed === 0);
       saveMastery(q, outcome);
@@ -282,6 +295,8 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
     }
 
     setTried((t) => [...t, n]);
+    setGuestMood('oops');
+    setTimeout(() => g.current.alive && setGuestMood((m) => (m === 'oops' ? null : m)), 900);
     await giveHint(q, true);
   };
 
@@ -320,6 +335,7 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
   const visualStep = phase === 'walkthrough' && !warmup ? 3 : phase === 'right' ? Math.min(hintsUsed, 2) : hintsUsed;
   const visual = q ? (visualStep === 0 ? q.visual : q.hintVisuals[visualStep - 1]) : null;
   const title = warmup ? 'Warm-up game' : worldById(worldId as WorldId).name;
+  const guest = warmup ? null : guestFor(worldId as WorldId, child.schoolYear);
 
   return (
     <main className="play">
@@ -358,9 +374,12 @@ export function Game({ warmup = false }: { warmup?: boolean }) {
                 <SpeakerIcon size={22} /> Hear Monty again
               </button>
             </div>
-            <DanceFloor dance={celebrationOf(child.outfit)} on={dancing}>
-              <Monty className="monty" colour={child.avatar} outfit={child.outfit} expression={dancing ? 'cheering' : face} title="" />
-            </DanceFloor>
+            <div className="game-friends">
+              <DanceFloor dance={celebrationOf(child.outfit)} on={dancing}>
+                <Monty className="monty" colour={child.avatar} outfit={child.outfit} expression={dancing ? 'cheering' : face} title="" />
+              </DanceFloor>
+              {guest && <CrewMember id={guest} size={96} mood={dancing ? 'cheer' : guestMood} className="game-guest" />}
+            </div>
           </div>
 
           <section className="q-card">

@@ -160,7 +160,10 @@ export type Visual = (
       /** Rows of pictures; each picture stands for `per` (1 or 2). */
       kind: 'pictogram';
       icon: string;
-      rows: { label: string; count: number }[];
+      /** A row's own picture (Tilly's shells, crabs…) instead of `icon`. */
+      rows: { label: string; count: number; icon?: string }[];
+      /** No key: each picture is just one thing (Year 1). */
+      noKey?: boolean;
       per?: number;
       highlight?: number[];
       /** Number the pictures in these rows: 1, 2, 3… (or 2, 4, 6…). */
@@ -208,6 +211,87 @@ export type Visual = (
       pointer?: { from: number; side: 'left' | 'right' };
       /** Just the animals, without the left and right labels (for answer tiles). */
       bare?: boolean;
+    }
+  | {
+      /** Coco's stepping stones: a row of numbers (or number words); null is the missing stone. */
+      kind: 'stones';
+      stones: (number | string | null)[];
+      /** Which stone Coco is standing on. */
+      crabAt?: number;
+      /** Fill the gap with this, in a hint or the walkthrough. */
+      fill?: number;
+      /** Small +1 or −1 jumps drawn over the stones. */
+      hops?: string;
+    }
+  | {
+      /** Buns on a bakery tray in rows: `rows` rows of `cols`. */
+      kind: 'array';
+      rows: number;
+      cols: number;
+      /** Running totals at the end of the first this-many rows: 4, 8, 12… */
+      countRows?: number;
+      /** Split the buns between this many plates (one row each). */
+      plates?: boolean;
+    }
+  | {
+      /** A number sentence in boxes, e.g. 7 + ? = 10. '?' is the gap (or shows `fill`). */
+      kind: 'sentence';
+      parts: string[];
+      fill?: string;
+      /** A second sentence under it, e.g. the inverse check. */
+      then?: string[];
+    }
+  | {
+      /** A column sum in H, T and O vaults. `shown` answer digits are filled in, from the ones. */
+      kind: 'column';
+      top: number;
+      bottom: number;
+      op: '+' | '-';
+      shown?: number;
+      /** Light up a column. */
+      highlight?: Place;
+      /** A note beside the sum, e.g. "10 ones → 1 ten". */
+      note?: string;
+    }
+  | {
+      /** Ember's lava rocks: a two-digit number times a one-digit number, split into tens and ones. */
+      kind: 'splitBar';
+      tens: number;
+      ones: number;
+      by: number;
+      /** Write each part's product on it. */
+      showParts?: boolean;
+    }
+  | {
+      /** A river from 0 to 1 marked in equal parts, with Coco's raft on one mark. */
+      kind: 'fractionLine';
+      parts: number;
+      at?: number;
+      /** Number the marks 1/10, 2/10… up to here. */
+      countTo?: number;
+    }
+  | {
+      /** An animal pen: a rectangle with its side lengths, for perimeter. */
+      kind: 'pen';
+      width: number;
+      height: number;
+      unit: string;
+      /** Light the sides walked so far (0–4) and show the running total. */
+      walked?: number;
+    }
+  | {
+      /** Two icebergs with numbers; Pip's beak opens towards the bigger one. */
+      kind: 'compare';
+      left: number;
+      right: number | null;
+      /** Show the beak's sign between them. */
+      sign?: '<' | '>' | '=';
+    }
+  | {
+      /** A sign or display: a Roman numeral, a 24-hour clock, a launch code. */
+      kind: 'sign';
+      text: string;
+      style: 'roman' | 'digital';
     }
   | { kind: 'none' }
 ) & {
@@ -286,6 +370,19 @@ export type Interaction =
       kind: 'shade';
       shape: 'bar' | 'circle';
       parts: number;
+    }
+  | {
+      /**
+       * Build a number: Pip's igloo from ten bars and ice cubes, or Zip's launch dials (one per
+       * place). The answer is the number built.
+       */
+      kind: 'build';
+      style: 'blocks' | 'dials';
+      places: Place[];
+      /** Where the dials start, e.g. on 347 for "100 more than 347". Blocks start empty. */
+      start?: number;
+      /** The button that checks it, e.g. "Launch!". */
+      done?: string;
     };
 
 export interface Question {
@@ -353,6 +450,10 @@ export type MistakeTag =
   | 'turned-the-wrong-way'
   | 'shape-names-mixed-up'
   | 'counted-wrong-feature'
+  | 'added-the-denominators'
+  | 'forgot-to-exchange'
+  | 'missed-a-side'
+  | 'split-but-not-multiplied'
   | 'guess';
 
 /**

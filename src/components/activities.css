@@ -296,3 +296,123 @@
   margin: 0;
   font-weight: 700;
 }
+
+/* Build a number */
+.build {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.build-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.build-blocks-pic {
+  min-height: 120px;
+  min-width: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.build-empty {
+  color: var(--ink-quiet);
+  font-weight: 700;
+}
+.build-chart {
+  border-collapse: separate;
+  border-spacing: 0;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.build-chart th {
+  background: var(--monty-blue-soft);
+  padding: 4px 14px;
+  font-size: 0.95rem;
+}
+.build-chart th + th {
+  background: #fff1c9;
+}
+.build-chart td {
+  text-align: center;
+  font-size: 2.2rem;
+  padding: 2px 10px;
+  background: var(--white);
+}
+.build-chart.right td {
+  color: var(--correct-green);
+}
+.build-chart.reveal td {
+  color: var(--monty-blue-dark);
+}
+.build-chart td.wobble,
+.dial.wobble {
+  animation: wobble 0.6s;
+}
+.build-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.build-pair {
+  display: inline-flex;
+  gap: 4px;
+}
+.build-minus {
+  min-width: 52px;
+}
+.dials {
+  display: flex;
+  gap: 14px;
+  background: #26294d;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  border: var(--border);
+}
+.dial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.dial-head {
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.dial button {
+  width: 64px;
+  height: 44px;
+  border-radius: 12px;
+  border: 3px solid var(--ink);
+  background: #c4cbdb;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.dial button:disabled {
+  opacity: 0.5;
+}
+.dial-digit {
+  width: 64px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 2.6rem;
+  background: var(--white);
+  border: var(--border);
+  border-radius: 12px;
+}
+.dial-digit.right {
+  color: var(--correct-green);
+}
+.dial-digit.reveal {
+  color: var(--monty-blue-dark);
+}

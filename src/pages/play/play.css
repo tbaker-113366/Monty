@@ -988,3 +988,57 @@
     min-height: 72px;
   }
 }
+
+/* The island friends */
+.game-friends {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+.game-friends .monty-wrap {
+  flex: 0 1 auto;
+}
+.game-guest {
+  flex: none;
+  margin-left: -18px;
+  transform-origin: 50% 100%;
+}
+.crew-cheer {
+  animation: crew-hop 0.55s ease-out 2;
+}
+.crew-oops {
+  animation: crew-oops 0.8s ease-in-out;
+}
+@keyframes crew-hop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-22px) rotate(-4deg); }
+  70% { transform: translateY(0) scaleY(0.92); }
+}
+@keyframes crew-oops {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(10px) rotate(6deg); opacity: 0.75; }
+  60% { transform: translateY(-4px) rotate(-4deg); opacity: 1; }
+}
+.island-guest {
+  position: absolute;
+  right: 6px;
+  bottom: 2px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 0 rgba(31, 35, 64, 0.25));
+}
+@media (prefers-reduced-motion: reduce) {
+  .crew-cheer,
+  .crew-oops {
+    animation: none;
+  }
+}
+@media (max-width: 640px) {
+  .game-guest {
+    width: 64px;
+    height: auto;
+  }
+  .island-guest {
+    width: 36px;
+    height: auto;
+  }
+}

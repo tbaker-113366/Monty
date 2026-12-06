@@ -1,5 +1,5 @@
 import { TEMPLATES, templatesForSkill } from './content/templates';
-import type { Question, QuestionTemplate, Rng, WorldId, Year } from './content/types';
+import type { MistakeTag, Question, QuestionTemplate, Rng, WorldId, Year } from './content/types';
 import { SKILLS, WORLDS, skillById, skillsInWorld } from './content/worlds';
 
 export type Mastery = Record<string, number>; // skill id → 0–100
@@ -35,8 +35,71 @@ export function makeQuestion(template: QuestionTemplate, rng: Rng = Math.random)
   };
 }
 
-/** Picks a template for a skill, easier ones while the skill is new. */
-export function pickTemplate(skillId: string, mastery: number, rng: Rng = Math.random): QuestionTemplate {
+/** What a child's recent answers say about one skill. */
+export interface Weakness {
+  wrong: number;
+  total: number;
+  /** Templates (ways of asking) answered wrong lately. */
+  wrongTemplates: Set<string>;
+  /** How often each mistake came up. */
+  tags: Map<MistakeTag, number>;
+}
+
+/** An answer from the child's history, as the data layer keeps it. */
+export type PastAnswer = { templateId: string; isCorrect: boolean; mistakeTag: MistakeTag | null };
+
+/** Recent answers, by skill: where the child keeps slipping, and how. */
+export function weakSpots(history: PastAnswer[]): Map<string, Weakness> {
+  const out = new Map<string, Weakness>();
+  for (const a of history) {
+    const skillId = templateById(a.templateId)?.skillId ?? a.templateId.split('.')[0];
+    const w = out.get(skillId) ?? { wrong: 0, total: 0, wrongTemplates: new Set<string>(), tags: new Map<MistakeTag, number>() };
+    w.total += 1;
+    if (!a.isCorrect) {
+      w.wrong += 1;
+      w.wrongTemplates.add(a.templateId);
+      if (a.mistakeTag && a.mistakeTag !== 'guess') w.tags.set(a.mistakeTag, (w.tags.get(a.mistakeTag) ?? 0) + 1);
+    }
+    out.set(skillId, w);
+  }
+  return out;
+}
+
+/** The mistake a child has made at least twice lately in a skill, if any. */
+const repeatedMistake = (w?: Weakness) => {
+  let best: MistakeTag | undefined;
+  let most = 1;
+  for (const [tag, n] of w?.tags ?? []) if (n > most) [best, most] = [tag, n];
+  return best;
+};
+
+const canShowCache = new Map<string, boolean>();
+/** Whether a template's questions can offer this mistake as a wrong answer, so the child meets it again. */
+function canShow(t: QuestionTemplate, tag: MistakeTag) {
+  const key = `${t.id}|${tag}`;
+  if (!canShowCache.has(key)) {
+    let yes = false;
+    for (let seed = 1; seed <= 6 && !yes; seed++) {
+      const q = makeQuestion(t, mulberry32(seed));
+      const i = q.interaction;
+      yes = Object.values(q.mistakeFor).includes(tag) || (!!i && 'mistake' in i && i.mistake === tag);
+    }
+    canShowCache.set(key, yes);
+  }
+  return canShowCache.get(key)!;
+}
+
+/**
+ * Picks a template for a skill, easier ones while the skill is new. Within a round each skill
+ * is asked in different ways (`used`), and a skill the child keeps slipping on (`weak`) comes
+ * in a way they haven't got wrong lately, with the mistake they keep making among the tiles.
+ */
+export function pickTemplate(
+  skillId: string,
+  mastery: number,
+  rng: Rng = Math.random,
+  opts: { used?: Map<string, number>; weak?: Weakness } = {},
+): QuestionTemplate {
   const options = templatesForSkill(skillId).sort((a, b) => a.difficulty - b.difficulty);
   if (options.length === 0) throw new Error(`No templates for skill ${skillId}`);
   if (options.length === 1) return options[0];
@@ -44,8 +107,20 @@ export function pickTemplate(skillId: string, mastery: number, rng: Rng = Math.r
   // at random, so a session mixes tiles, keypads, sorting, matching and the rest.
   const lo = options[0].difficulty;
   const hi = options[options.length - 1].difficulty;
-  const pool = mastery < 40 ? options.filter((t) => t.difficulty === lo) : mastery < 70 ? options : options.filter((t) => t.difficulty === hi);
-  return pool[Math.floor(rng() * pool.length)];
+  let pool = mastery < 40 ? options.filter((t) => t.difficulty === lo) : mastery < 70 ? options : options.filter((t) => t.difficulty === hi);
+  const { used, weak } = opts;
+  const struggling = !!weak && weak.wrong > 0;
+  // A tricky skill with only one or two ways at this level: bring in the nearest other ways too.
+  if (struggling && pool.length < 3) {
+    const mid = pool[0].difficulty;
+    pool = [...options].sort((a, b) => Math.abs(a.difficulty - mid) - Math.abs(b.difficulty - mid) || a.difficulty - b.difficulty).slice(0, 3);
+  }
+  const tag = repeatedMistake(weak);
+  const score = (t: QuestionTemplate) =>
+    (used?.get(t.id) ?? 0) * 10 + (struggling && weak!.wrongTemplates.has(t.id) ? 3 : 0) - (tag && canShow(t, tag) ? 4 : 0);
+  const best = Math.min(...pool.map(score));
+  const top = pool.filter((t) => score(t) === best);
+  return top[Math.floor(rng() * top.length)];
 }
 
 export const templateById = (id: string) => TEMPLATES.find((t) => t.id === id);
@@ -82,19 +157,48 @@ export function skillsForChild(world: WorldId, year: Year) {
   return all.filter((s) => s.year === first);
 }
 
-/** 0–3 stars on the map: how much of the world, up to the child's year, is mastered. */
+/**
+ * The skills a world's stars count for a child: those of their own school year (or, where the
+ * world has none, the nearest year below). Earlier years' skills are the stepping stones.
+ */
+export function yearSkills(world: WorldId, year: Year) {
+  const mine = skillsForChild(world, year);
+  if (!mine.length) return mine;
+  const top = Math.max(...mine.map((s) => s.year));
+  return mine.filter((s) => s.year === top);
+}
+
+/** A skill from an earlier year is secure until the child's answers drop it below this. */
+export const STEP_BACK_BELOW = 60;
+
+/**
+ * How well a child knows a skill. Skills from earlier school years count as learned until the
+ * child shows otherwise, so a Year 3 child starts on Year 3 work rather than counting to 20.
+ */
+export function masteryOf(skillId: string, year: Year, mastery: Mastery) {
+  const m = mastery[skillId];
+  if (m !== undefined) return m;
+  const s = skillById(skillId);
+  return s && s.year < year ? MASTERED : 0;
+}
+
+/** Whether a skill still needs teaching: own-year skills until mastered, earlier ones only if they slipped. */
+const needsWork = (skillId: string, year: Year, mastery: Mastery) =>
+  masteryOf(skillId, year, mastery) < ((skillById(skillId)?.year ?? year) < year ? STEP_BACK_BELOW : MASTERED);
+
+/** 0–3 stars on the map: how much of the child's year in this world is mastered. */
 export function worldStars(world: WorldId, year: Year, mastery: Mastery) {
-  const skills = skillsForChild(world, year);
+  const skills = yearSkills(world, year);
   if (skills.length === 0) return 0;
-  const done = skills.filter((s) => (mastery[s.id] ?? 0) >= MASTERED).length / skills.length;
+  const done = skills.filter((s) => masteryOf(s.id, year, mastery) >= MASTERED).length / skills.length;
   return done >= 1 ? 3 : done >= 2 / 3 ? 2 : done >= 1 / 3 ? 1 : 0;
 }
 
-/** Average mastery of a world, up to the child's year. */
+/** Average mastery of the child's year in a world. */
 export function worldProgress(world: WorldId, year: Year, mastery: Mastery) {
-  const skills = skillsForChild(world, year);
+  const skills = yearSkills(world, year);
   if (skills.length === 0) return 0;
-  return skills.reduce((sum, s) => sum + Math.min(MASTERED, mastery[s.id] ?? 0), 0) / (skills.length * MASTERED);
+  return skills.reduce((sum, s) => sum + Math.min(MASTERED, masteryOf(s.id, year, mastery)), 0) / (skills.length * MASTERED);
 }
 
 /** How much of the world before must be done (up to the child's year) to open the next. */
@@ -125,10 +229,13 @@ export function suggestedWorld(year: Year, mastery: Mastery, day = Math.floor(Da
   return day % 3 === 0 ? pool[day % pool.length].id : pool[pool.length - 1].id;
 }
 
-/** The skill to teach next in a world: the first one not yet mastered. */
+/**
+ * The skill to teach next in a world: the first one that needs work. An earlier year's skill
+ * comes back only when the child's answers show it has slipped: that's the step back.
+ */
 export function frontierSkill(world: WorldId, year: Year, mastery: Mastery) {
   const skills = skillsForChild(world, year);
-  return skills.find((s) => (mastery[s.id] ?? 0) < MASTERED) ?? skills[skills.length - 1];
+  return skills.find((s) => needsWork(s.id, year, mastery)) ?? skills[skills.length - 1];
 }
 
 // ───────────── Daily session ─────────────
@@ -162,17 +269,47 @@ function freshQuestion(make: () => Question, asked: Asked, tries = 25) {
 
 const askedFrom = (questions: Question[]): Asked => new Map(questions.map((q, i) => [sameKey(q), i]));
 
-export function planSession(world: WorldId, year: Year, mastery: Mastery, rng: Rng = Math.random, length = SESSION_LENGTH) {
+export function planSession(
+  world: WorldId,
+  year: Year,
+  mastery: Mastery,
+  rng: Rng = Math.random,
+  length = SESSION_LENGTH,
+  history: PastAnswer[] = [],
+) {
+  const weak = weakSpots(history);
+  const m = (id: string) => masteryOf(id, year, mastery);
   const frontier = frontierSkill(world, year, mastery);
-  const learned = skillsForChild(world, year).filter((s) => s.id !== frontier.id && (mastery[s.id] ?? 0) > 0);
+  // Review: skills the child has played, and their own year's. An earlier year's skill they've
+  // never played isn't reviewed, so the round stays at their level.
+  const learned = skillsForChild(world, year).filter(
+    (s) => s.id !== frontier.id && m(s.id) > 0 && (mastery[s.id] !== undefined || s.year >= year),
+  );
   const reviewCount = learned.length ? Math.min(3, Math.floor(length / 3)) : 0;
   const skillIds: string[] = [];
   for (let i = 0; i < length - reviewCount; i++) skillIds.push(frontier.id);
-  for (let i = 0; i < reviewCount; i++) skillIds.push(learned[Math.floor(rng() * learned.length)].id);
+  // Review goes where it's needed most: shaky skills and ones answered wrong lately come back first.
+  const need = (id: string) => 5 + Math.max(0, 100 - m(id)) + 25 * (weak.get(id)?.wrong ?? 0);
+  let pool = [...learned];
+  for (let i = 0; i < reviewCount; i++) {
+    if (!pool.length) pool = [...learned];
+    const total = pool.reduce((sum, s) => sum + need(s.id), 0);
+    let r = rng() * total;
+    const k = Math.max(0, pool.findIndex((s) => (r -= need(s.id)) < 0));
+    skillIds.push(pool[k].id);
+    pool.splice(k, 1);
+  }
   // Start with a review question as a warm success, then keep new and old mixed.
   const ordered = reviewCount ? [skillIds[skillIds.length - 1], ...interleave(skillIds.slice(0, -1), rng)] : skillIds;
   const asked: Asked = new Map();
-  return ordered.map((id) => freshQuestion(() => makeQuestion(pickTemplate(id, mastery[id] ?? 0, rng), rng), asked));
+  const used = new Map<string, number>();
+  return ordered.map((id) => {
+    // A new way first; if that way has run out of fresh questions, any way will do.
+    let tries = 0;
+    const q = freshQuestion(() => makeQuestion(pickTemplate(id, m(id), rng, { used: tries++ < 8 ? used : undefined, weak: weak.get(id) }), rng), asked, 40);
+    used.set(q.templateId, (used.get(q.templateId) ?? 0) + 1);
+    return q;
+  });
 }
 
 function interleave(ids: string[], rng: Rng) {

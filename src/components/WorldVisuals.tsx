@@ -143,7 +143,7 @@ export function Tally({ count, countOn }: Of<'tally'>) {
 
 // ───────────── Pictogram ─────────────
 
-export function Pictogram({ icon, rows, per = 1, highlight = [], countAlong = [] }: Of<'pictogram'>) {
+export function Pictogram({ icon, rows, per = 1, highlight = [], countAlong = [], noKey }: Of<'pictogram'>) {
   return (
     <div className="w-picto" role="img" aria-label="Pictogram">
       {rows.map((r, i) => (
@@ -152,7 +152,7 @@ export function Pictogram({ icon, rows, per = 1, highlight = [], countAlong = []
           <span className="w-picto-icons">
             {Array.from({ length: r.count / per }, (_, k) => (
               <span key={k} className="w-picto-icon">
-                {icon}
+                {r.icon ?? icon}
                 {countAlong.includes(i) && (
                   <span className="w-picto-count" style={{ animationDelay: `${k * 200}ms` }}>
                     {(k + 1) * per}
@@ -163,9 +163,11 @@ export function Pictogram({ icon, rows, per = 1, highlight = [], countAlong = []
           </span>
         </div>
       ))}
-      <div className="w-picto-key">
-        Key: {icon} = {per} {per === 1 ? 'child' : 'children'}
-      </div>
+      {!noKey && (
+        <div className="w-picto-key">
+          Key: {icon} = {per} {per === 1 ? 'child' : 'children'}
+        </div>
+      )}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import type { SeaId, WorldId } from '../../lib/content/types';
 import { SEAS, WORLDS, worldById } from '../../lib/content/worlds';
 import { localDate } from '../../lib/data/util';
 import { isWorldUnlocked, suggestedWorld, worldStars } from '../../lib/engine';
+import { CrewMember, guestFor } from '../../components/Crew';
 import { useChild } from '../../lib/useChild';
 import { allLines, line } from '../../lib/voice/lines';
 import { JOKES, LAUGHS } from '../../lib/voice/jokes';
@@ -273,6 +274,7 @@ export function WorldMap() {
                     </span>
                   )}
                   <IslandArt id={w.id} />
+                  {open && guestFor(w.id, year) && <CrewMember id={guestFor(w.id, year)!} size={46} className="island-guest" />}
                   {!open && (
                     <span className="island-lock">
                       <LockIcon />

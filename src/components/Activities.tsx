@@ -1,7 +1,7 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { scoreCode, timeCode } from '../lib/content/format';
 import type { Card, Interaction, Question } from '../lib/content/types';
-import { Clock, VisualModel } from './Visuals';
+import { BaseTen, Clock, VisualModel } from './Visuals';
 import './activities.css';
 
 type Phase = 'ask' | 'right' | 'walkthrough';
@@ -28,6 +28,8 @@ export function Activity(props: Props) {
       return <SetClock {...props} />;
     case 'shade':
       return <Shade {...props} i={i} />;
+    case 'build':
+      return <Build {...props} i={i} />;
   }
 }
 
@@ -385,6 +387,97 @@ function Shade({ q, phase, onSubmit, i }: Props & { i: Extract<Interaction, { ki
         {shown.filter(Boolean).length} of {i.parts} shaded
       </p>
       {phase === 'ask' && <CheckButton ready={count > 0} onClick={() => onSubmit(count)} />}
+    </div>
+  );
+}
+
+// ───────────── Build a number: Pip's igloo blocks, Zip's launch dials ─────────────
+
+const PLACE_SIZE = { hundreds: 100, tens: 10, ones: 1 } as const;
+const PLACE_HEAD = { hundreds: 'H', tens: 'T', ones: 'O' } as const;
+
+function Build({ q, phase, onSubmit, i }: Props & { i: Extract<Interaction, { kind: 'build' }> }) {
+  const split = (n: number) => i.places.map((p) => Math.floor(n / PLACE_SIZE[p]) % 10);
+  const [digits, setDigits] = useState<number[]>(() => split(i.start ?? 0));
+  const [wobble, run] = useWobble();
+  const shown = phase === 'walkthrough' ? split(q.answer) : digits;
+  const value = shown.reduce((sum, d, k) => sum + d * PLACE_SIZE[i.places[k]], 0);
+  const turn = (k: number, by: 1 | -1) => {
+    if (phase !== 'ask') return;
+    setDigits((ds) => ds.map((d, j) => (j === k ? (i.style === 'dials' ? (d + by + 10) % 10 : Math.max(0, Math.min(9, d + by))) : d)));
+  };
+  const check = () => {
+    if (phase !== 'ask') return;
+    onSubmit(value);
+    if (value !== q.answer) run(digits.map((d, k) => (d === split(q.answer)[k] ? -1 : k)).filter((k) => k >= 0), () => {});
+  };
+  const at = (p: 'hundreds' | 'tens' | 'ones') => {
+    const k = i.places.indexOf(p);
+    return k < 0 ? 0 : shown[k];
+  };
+
+  if (i.style === 'dials') {
+    return (
+      <div className="build build-dials">
+        <div className="dials" role="group" aria-label="Launch code dials">
+          {i.places.map((p, k) => (
+            <div key={p} className={`dial${wobble.includes(k) ? ' wobble' : ''}`}>
+              <span className="dial-head">{PLACE_HEAD[p]}</span>
+              <button aria-label={`${p} up`} onClick={() => turn(k, 1)} disabled={phase !== 'ask'}>
+                ▲
+              </button>
+              <span className={`dial-digit${phase === 'right' ? ' right' : phase === 'walkthrough' ? ' reveal' : ''}`} aria-label={`${p}: ${shown[k]}`}>
+                {shown[k]}
+              </span>
+              <button aria-label={`${p} down`} onClick={() => turn(k, -1)} disabled={phase !== 'ask'}>
+                ▼
+              </button>
+            </div>
+          ))}
+        </div>
+        <CheckButton ready={phase === 'ask'} onClick={check} label={i.done ?? 'Check my answer'} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="build build-blocks">
+      <div className="build-area">
+        <div className="build-blocks-pic">
+          {value === 0 ? <span className="build-empty">Tap the buttons to build</span> : <BaseTen hundreds={at('hundreds')} tens={at('tens')} ones={at('ones')} />}
+        </div>
+        <table className={`build-chart${phase === 'right' ? ' right' : phase === 'walkthrough' ? ' reveal' : ''}`} aria-label={`You have built ${value}`}>
+          <thead>
+            <tr>
+              {i.places.map((p) => (
+                <th key={p}>{p === 'tens' ? 'Tens' : p === 'ones' ? 'Ones' : 'Hundreds'}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              {i.places.map((p, k) => (
+                <td key={p} className={wobble.includes(k) ? 'wobble' : ''}>
+                  {shown[k]}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="build-buttons">
+        {i.places.map((p, k) => (
+          <span key={p} className="build-pair">
+            <button className="btn btn-soft" onClick={() => turn(k, 1)} disabled={phase !== 'ask' || digits[k] >= 9}>
+              + {p === 'tens' ? 'ten bar' : p === 'ones' ? 'one cube' : 'hundred'}
+            </button>
+            <button className="btn btn-soft build-minus" aria-label={`Take away a ${p === 'tens' ? 'ten bar' : p === 'ones' ? 'cube' : 'hundred'}`} onClick={() => turn(k, -1)} disabled={phase !== 'ask' || digits[k] <= 0}>
+              −
+            </button>
+          </span>
+        ))}
+      </div>
+      <CheckButton ready={phase === 'ask' && value > 0} onClick={check} label={i.done ?? 'Done'} />
     </div>
   );
 }

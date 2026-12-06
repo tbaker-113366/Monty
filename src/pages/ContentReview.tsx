@@ -120,4 +120,5 @@ const INTERACTION_NAMES = {
   match: 'match the pairs',
   setClock: 'move the clock hands',
   shade: 'shade parts of the shape',
+  build: 'build the number (blocks or dials)',
 };

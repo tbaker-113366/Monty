@@ -1,5 +1,6 @@
 import type { Frame, Place, Visual } from '../lib/content/types';
 import { Arrow, BlockGraph, Heights, LineUp, Pattern, Pictogram, Ruler, Shape, Tally } from './WorldVisuals';
+import { BunTray, Column, Compare, FractionLine, Pen, Sentence, Sign, SplitBar, Stones } from './CrewVisuals';
 import './visuals.css';
 
 const COLOURS = { blue: 'var(--monty-blue)', orange: 'var(--horn-orange)' };
@@ -61,6 +62,24 @@ function VisualBody({ visual, choices }: { visual: Visual; choices: number[] }) 
       return <Arrow {...visual} />;
     case 'line-up':
       return <LineUp {...visual} />;
+    case 'stones':
+      return <Stones {...visual} />;
+    case 'array':
+      return <BunTray {...visual} />;
+    case 'sentence':
+      return <Sentence {...visual} />;
+    case 'column':
+      return <Column {...visual} />;
+    case 'splitBar':
+      return <SplitBar {...visual} />;
+    case 'fractionLine':
+      return <FractionLine {...visual} />;
+    case 'pen':
+      return <Pen {...visual} />;
+    case 'compare':
+      return <Compare {...visual} />;
+    case 'sign':
+      return <Sign {...visual} />;
     default:
       return null;
   }

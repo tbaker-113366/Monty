@@ -8,7 +8,7 @@ import { SKILLS, WORLDS, skillById } from '../../lib/content/worlds';
 import { store, type AttemptRow, type Child, type Feedback, type Progress, type SavedReport } from '../../lib/data';
 import { hashPin, mondayOf } from '../../lib/data/util';
 import { buildReport, templateSummary, type ReportFacts } from '../../../supabase/functions/_shared/report.ts';
-import { MASTERED, templateById } from '../../lib/engine';
+import { MASTERED, masteryOf, templateById } from '../../lib/engine';
 import { isApp } from '../../lib/platform';
 import { track, trackOnce } from '../../lib/analytics';
 import { useFamily } from '../../lib/family';
@@ -377,7 +377,7 @@ function ChildSummary({ child, progress }: { child: Child; progress?: Progress }
               <h4>{w.name}</h4>
               <ul>
                 {SKILLS.filter((s) => s.world === w.id && s.year <= child.schoolYear).map((s) => {
-                  const pct = progress?.mastery[s.id] ?? 0;
+                  const pct = masteryOf(s.id, child.schoolYear, progress?.mastery ?? {});
                   return (
                     <li key={s.id}>
                       <span>{s.name}</span>

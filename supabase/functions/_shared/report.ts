@@ -37,6 +37,10 @@ export const MISTAKE_TEXT = {
   'turned-the-wrong-way': 'Turned the wrong way (anticlockwise instead of clockwise)',
   'shape-names-mixed-up': 'Mixed up the names of two shapes',
   'counted-wrong-feature': 'Counted the wrong thing (like corners instead of faces)',
+  'added-the-denominators': 'Added the bottom numbers of fractions as well as the top (like 2/7 + 3/7 = 5/14)',
+  'forgot-to-exchange': 'Forgot to exchange 10 ones for a ten (or a ten for 10 ones) in a column sum',
+  'missed-a-side': 'Added only some of the sides when finding the perimeter',
+  'split-but-not-multiplied': 'Split the number into tens and ones but only multiplied one part',
   guess: 'Possibly a guess',
 } as const;
 export type MistakeKey = keyof typeof MISTAKE_TEXT;
@@ -46,6 +50,42 @@ export type MistakeKey = keyof typeof MISTAKE_TEXT;
  * writes an activity: it is only ever picked from here, by skill.
  */
 export const HOME_ACTIVITIES: Record<string, string[]> = {
+  'cc-count-100': [
+    'Count together from a number in the 90s up past 100, then back down again. Try starting at 97.',
+    'Write a few numbers to 100 on sticky notes, with one missing from a run (like 46, 47, __, 49). Ask what goes in the gap.',
+  ],
+  'td-sort-count': [
+    'Tip out some socks, toys or cutlery. Sort them into groups, count each group, and ask which has the most and which has the fewest.',
+    'Count the red cars and the blue cars you pass on a short walk. Which colour had more?',
+  ],
+  'sv-share-out': [
+    'Share 10 grapes (or pieces of pasta) fairly between two teddies, one at a time. Do they each get the same?',
+    'Ask them to deal out 12 cards between 3 people, one each in turn. How many does each person get?',
+  ],
+  'co-column': [
+    'Write a sum like 256 + 138 in columns. Ask for a guess first ("about 400?"), then add the ones, tens and hundreds together.',
+    'Take away in columns, like 452 − 127. Then check by adding the answer back on: do you get 452 again?',
+  ],
+  'sv-split-multiply': [
+    'Try 23 × 4 together: 20 × 4 is 80, and 3 × 4 is 12, so 80 + 12 = 92. Then try 34 × 3.',
+    'Share 48 sweets (or counters) between 4: 40 shared by 4 is 10 each, and 8 shared by 4 is 2 more. That makes 12 each.',
+  ],
+  'ff-tenths': [
+    'Draw a line from 0 to 1 and mark 10 equal steps. Count along together: one tenth, two tenths… up to ten tenths, one whole.',
+    'Cut a strip of paper into 10 equal parts. Colour some in and ask how many tenths are coloured.',
+  ],
+  'ff-compare-add': [
+    'Fold one strip of paper into thirds and another into fifths. Which is bigger, one third or one fifth? Why?',
+    'Cut a cake (or a paper circle) into 7 slices. If you eat 2 and then 3 more, how many sevenths have gone?',
+  ],
+  'mj-perimeter': [
+    'Measure the edges of a book or a table with a ruler or with hand-spans, then add all four sides together.',
+    'Walk round the edge of a rug counting steps for each side. The total is the perimeter.',
+  ],
+  'ci-roman-24h': [
+    'Find a clock with Roman numerals (or draw one). Which numeral is 4? Which is 9? Spot the pattern: IV is one before five.',
+    'At teatime, say the time on the 24-hour clock together: 5 o\'clock in the afternoon is 17:00.',
+  ],
   'cc-count-20': [
     'Tip out a handful of pasta (up to 20). Ask them to count it by moving each piece as they say the number.',
     'Count the stairs together on the way up to bed, touching each step.',
@@ -293,7 +333,10 @@ export function buildReport(input: ReportInput): ReportFacts {
   const mistakePattern = top && top[1] >= 2 ? { tag: top[0], text: MISTAKE_TEXT[top[0]], count: top[1] } : null;
 
   // Home activity: for the skill to watch, else the skill they're working on now.
-  const working = input.skills.find((s) => s.year <= input.schoolYear + 1 && (input.mastery[s.id] ?? 0) < MASTERED);
+  // Their own year's work first: earlier years' skills count as learned until they slip.
+  const working =
+    input.skills.find((s) => s.year === input.schoolYear && (input.mastery[s.id] ?? 0) < MASTERED) ??
+    input.skills.find((s) => s.year <= input.schoolYear + 1 && (input.mastery[s.id] ?? 0) < MASTERED);
   const activitySkill = watch ?? working?.id ?? null;
   const options = activitySkill ? HOME_ACTIVITIES[activitySkill] : undefined;
   const homeActivity = activitySkill && options?.length ? { skill: name.get(activitySkill)!, text: pick(options, from + activitySkill) } : null;

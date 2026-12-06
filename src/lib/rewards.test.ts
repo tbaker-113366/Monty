@@ -18,7 +18,7 @@ describe('rewards', () => {
   });
 
   it('gives the graduation cap when a world is finished', () => {
-    const mastery = { 'cc-count-20': MASTERED, 'cc-one-more-less': MASTERED };
+    const mastery = { 'cc-count-20': MASTERED, 'cc-one-more-less': MASTERED, 'cc-count-100': MASTERED };
     const r = newRewards({ sessionsFinished: 1, mastery, year: 1, owned: [{ type: 'sticker', id: 'star' }] });
     expect(r).toEqual([{ type: 'outfit', id: 'grad-cap' }]);
   });

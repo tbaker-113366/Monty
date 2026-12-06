@@ -133,9 +133,10 @@ const minusGlacier: QuestionTemplate[] = [
     difficulty: 2,
     approvedBy: null,
     generate: (rng) => {
-      const a = randInt(rng, 2, 8);
-      const b = randInt(rng, a + 2, 12);
-      const d = b - a;
+      // Pick the difference first, so every difference from 2 to 10 comes up as often.
+      const d = randInt(rng, 2, 10);
+      const a = randInt(rng, 2, Math.min(8, 12 - d));
+      const b = a + d;
       const columns = [
         { label: 'Red', value: a },
         { label: 'Blue', value: b },
