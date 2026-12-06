@@ -120,6 +120,7 @@ These run as Supabase Edge Functions in `supabase/functions`. You need the [Supa
    ```
 
    That's 07:00 UTC every Sunday (7 or 8am UK time). To try it straight away, run the `select net.http_post(...)` part on its own.
+9. Schedule the daily clean-up the same way: deploy `tidy-up` with `--no-verify-jwt`, then schedule `monty-tidy-up` at `'17 3 * * *'` with the URL ending `/functions/v1/tidy-up`. It deletes school enquiries after 12 months, unpaid gifts after 90 days and voice counters after 60 days; an account unused for 23 months gets a warning email, and is deleted 30 days later if still unused. Send the body `{"dryRun": true}` to see what it would do without changing anything.
 
 ## Running the pilot (Phase 4)
 
