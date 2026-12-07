@@ -8,6 +8,7 @@ import { hasName, voiceSentences, VOICE_ALLOWED, VOICE_MAX_CHARS } from '../../.
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { isApp } from '../platform';
 import { MONTY_VOICE } from './voices';
+import { speakable } from './speakable';
 
 /** Fetches a clip's URL for one sentence; null if there isn't one. Set by the data layer. */
 export type ClipSource = (sentence: string, named: boolean) => Promise<string | null>;
@@ -65,19 +66,7 @@ export function setPrivateWords(words: string[]) {
   privateWords = words.filter(Boolean);
 }
 
-/** Maths symbols read badly aloud; say them the way a teacher would. */
-export function speakable(text: string) {
-  return text
-    .replace(/(\d)\s*\+\s*(\d)/g, '$1 add $2')
-    .replace(/(\d)\s*[-−]\s*(\d)/g, '$1 take away $2')
-    .replace(/(\d)\s*×\s*(\d)/g, '$1 times $2')
-    .replace(/(\d)\s*÷\s*(\d)/g, '$1 shared by $2')
-    .replace(/\b1p\b/g, '1 penny')
-    .replace(/(\d+)p\b/g, '$1 pence')
-    .replace(/£1\b(?!\.)/g, 'one pound')
-    .replace(/\s*=\s*/g, ' equals ')
-    .replace(/\?$/, '?');
-}
+export { speakable };
 
 export function stop() {
   turn += 1;

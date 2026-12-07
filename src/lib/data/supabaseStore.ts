@@ -1,5 +1,5 @@
 import { siteUrl } from '../platform';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient, type SupabaseClientOptions } from '@supabase/supabase-js';
 import type { Mastery } from '../engine';
 import type { OutfitId, Reward } from '../rewards';
 import type { Year } from '../content/types';
@@ -11,8 +11,9 @@ export class SupabaseStore implements DataStore {
   readonly mode = 'supabase' as const;
   private db: SupabaseClient;
 
-  constructor(url: string, anonKey: string) {
-    this.db = createClient(url, anonKey);
+  /** `auth` lets the phone app keep the sign-in in its own storage. */
+  constructor(url: string, anonKey: string, auth?: SupabaseClientOptions<'public'>['auth']) {
+    this.db = createClient(url, anonKey, auth ? { auth } : undefined);
   }
 
   private async userId() {

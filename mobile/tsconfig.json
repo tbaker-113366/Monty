@@ -1,0 +1,22 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "moduleSuffixes": [
+      ".native",
+      ""
+    ],
+    "paths": {
+      "@shared/*": [
+        "../src/lib/*"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "expo-env.d.ts",
+    ".expo/types/**/*.ts"
+  ]
+}
